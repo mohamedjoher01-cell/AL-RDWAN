@@ -718,7 +718,7 @@
   const TYPE_LABEL = { offer: "عرض", discount: "تخفيض", new: "جديد" };
   const offersEl = document.getElementById("offers-list");
   if (OFFERS.length === 0) {
-    offersEl.innerHTML = '<div class="empty" style="grid-column: 1 / -1;">لا توجد عروض حالياً، تابعنا للجديد.</div>';
+    offersEl.innerHTML = '<div class="empty" style="grid-column: 1 / -1;">ترقبوا العروض قريباً</div>';
   } else {
     offersEl.innerHTML = OFFERS.map(o => `
       <div class="offer">
