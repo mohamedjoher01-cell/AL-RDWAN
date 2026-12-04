@@ -932,6 +932,14 @@
       desc: "قياس هرمون البروجسترون، ويُستخدم لتأكيد حدوث الإباضة وتقييم الحمل المبكر." },
     { icon: "🌸", name: "هرمون مضاد مولر (AMH)", price: "40,000 جنيه", time: "يُحدد لاحقاً", available: true,
       desc: "قياس هرمون مضاد مولر، ويُستخدم لتقدير مخزون المبايض من البويضات." },
+    { icon: "🐐", name: "فحص الحمى المالطية (Brucella)", price: "10,000 جنيه", time: "يُحدد لاحقاً", available: true,
+      desc: "كشف الأجسام المضادة لجرثومة البروسيلا المسببة للحمى المالطية، وهي عدوى تنتقل غالباً من الحيوانات ومنتجاتها غير المعقمة." },
+    { icon: "🤰", name: "فحص الحمل", price: "8,000 جنيه", time: "يُحدد لاحقاً", available: true,
+      desc: "قياس هرمون الحمل (hCG) في الدم للكشف عن الحمل وتأكيده." },
+    { icon: "🩺", name: "فحص التهاب اللوزتين (ASO)", price: "10,000 جنيه", time: "يُحدد لاحقاً", available: true,
+      desc: "قياس الأجسام المضادة للعقدية (ASO) التي تظهر بعد الإصابة بعدوى العقدية، ويساعد الطبيب على تقييم التهاب الحلق واللوزتين." },
+    { icon: "🔥", name: "فحص بروتين الالتهاب (CRP)", price: "10,000 جنيه", time: "يُحدد لاحقاً", available: true,
+      desc: "قياس بروتين التفاعل C، وهو مؤشر عام للالتهاب في الجسم، ويساعد الطبيب على متابعة الالتهابات والحالات الالتهابية." },
   ];
 
   /* ===== عرض العروض ===== */
@@ -951,7 +959,11 @@
 
   /* ===== عرض الفحوصات ===== */
   const servicesEl = document.getElementById("services-list");
-  servicesEl.innerHTML = TESTS.map((t, i) => `
+  const TESTS_LIMIT = 6;
+  let showAllTests = false;
+  function renderServices() {
+    const list = showAllTests ? TESTS : TESTS.slice(0, TESTS_LIMIT);
+    const cards = list.map((t, i) => `
     <button class="service" onclick="openTest(${i})">
       <div class="icon">${t.icon}</div>
       <h3>${t.name}</h3>
@@ -959,6 +971,12 @@
       <span class="status ${t.available ? "ok" : "no"}">${t.available ? "متوفر" : "غير متوفر حالياً"}</span>
       <div class="more">عرض التفاصيل ←</div>
     </button>`).join("");
+    const toggle = TESTS.length > TESTS_LIMIT
+      ? `<div style="grid-column: 1 / -1; text-align: center;"><button class="btn btn-navy" type="button" onclick="showAllTests = !showAllTests; renderServices()">${showAllTests ? "عرض أقل" : "عرض كل الفحوصات (" + TESTS.length + ")"}</button></div>`
+      : "";
+    servicesEl.innerHTML = cards + toggle;
+  }
+  renderServices();
 
   function openTest(i) {
     const t = TESTS[i];
@@ -1114,6 +1132,12 @@
     if (!h) window.scrollTo(0, 0);
     else { const el = document.getElementById(h); if (el) el.scrollIntoView(); }
   }
+  document.getElementById("en-tests-toggle").addEventListener("click", e => {
+    const extra = document.querySelectorAll(".en-extra");
+    const open = extra.length && extra[0].hidden;
+    extra.forEach(el => el.hidden = !open);
+    e.currentTarget.textContent = open ? "Show fewer tests" : "Show all tests";
+  });
   window.addEventListener("hashchange", route);
   /* عند فتح الرابط: ابدأ دائماً من أعلى الصفحة، ما عدا صفحات المقالات والنسخة الإنجليزية */
   history.scrollRestoration = "manual";
@@ -1229,19 +1253,24 @@
       <div class="service"><div class="icon">🧪</div><h3>Typhoid Test</h3><p>Tests that help diagnose typhoid fever and follow up after treatment starts.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 12,000</div></div>
       <div class="service"><div class="icon">🧫</div><h3>Stool Analysis</h3><p>Detects parasites and bacteria that cause digestive disorders such as diarrhea and intestinal infections.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 7,000</div></div>
       <div class="service"><div class="icon">💧</div><h3>Urine Analysis</h3><p>Full urine check that helps diagnose urinary tract infections and monitor kidney function.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 6,000</div></div>
-      <div class="service"><div class="icon">🍬</div><h3>Blood Glucose Test</h3><p>Measures blood sugar, used to detect and monitor diabetes.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
-      <div class="service"><div class="icon">📊</div><h3>HbA1c (Glycated Hemoglobin)</h3><p>Average blood sugar over the past three months. Used to assess and monitor diabetes.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 30,000</div></div>
-      <div class="service"><div class="icon">🧪</div><h3>Uric Acid</h3><p>Measures uric acid in the blood, used to detect gout and high uric acid levels.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
-      <div class="service"><div class="icon">🦠</div><h3>Dengue Test</h3><p>Detects dengue virus or its antibodies to confirm infection at different stages.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 30,000</div></div>
-      <div class="service"><div class="icon">🧫</div><h3>H. pylori (Stool)</h3><p>Detects H. pylori bacteria in a stool sample, a cause of heartburn, ulcers and stomach pain.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
-      <div class="service"><div class="icon">🩸</div><h3>H. pylori (Blood)</h3><p>Detects H. pylori antibodies in a blood sample, a cause of heartburn, ulcers and stomach pain.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 8,000</div></div>
-      <div class="service"><div class="icon">🌸</div><h3>FSH</h3><p>Measures follicle-stimulating hormone, used to assess ovarian function and ovarian reserve.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
-      <div class="service"><div class="icon">🌸</div><h3>LH</h3><p>Measures luteinizing hormone, used to assess ovulation and menstrual regularity.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
-      <div class="service"><div class="icon">🌸</div><h3>Prolactin</h3><p>Measures prolactin, used to assess menstrual and fertility disorders.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
-      <div class="service"><div class="icon">🌸</div><h3>Estradiol</h3><p>Measures estradiol, used to assess ovarian function and follicle development.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
-      <div class="service"><div class="icon">🌸</div><h3>Progesterone</h3><p>Measures progesterone, used to confirm ovulation and assess early pregnancy.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
-      <div class="service"><div class="icon">🌸</div><h3>Anti-Müllerian Hormone (AMH)</h3><p>Measures AMH, used to estimate the ovarian egg reserve.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🍬</div><h3>Blood Glucose Test</h3><p>Measures blood sugar, used to detect and monitor diabetes.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">📊</div><h3>HbA1c (Glycated Hemoglobin)</h3><p>Average blood sugar over the past three months. Used to assess and monitor diabetes.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 30,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🧪</div><h3>Uric Acid</h3><p>Measures uric acid in the blood, used to detect gout and high uric acid levels.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🦠</div><h3>Dengue Test</h3><p>Detects dengue virus or its antibodies to confirm infection at different stages.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 30,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🧫</div><h3>H. pylori (Stool)</h3><p>Detects H. pylori bacteria in a stool sample, a cause of heartburn, ulcers and stomach pain.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🩸</div><h3>H. pylori (Blood)</h3><p>Detects H. pylori antibodies in a blood sample, a cause of heartburn, ulcers and stomach pain.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 8,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🌸</div><h3>FSH</h3><p>Measures follicle-stimulating hormone, used to assess ovarian function and ovarian reserve.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🌸</div><h3>LH</h3><p>Measures luteinizing hormone, used to assess ovulation and menstrual regularity.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🌸</div><h3>Prolactin</h3><p>Measures prolactin, used to assess menstrual and fertility disorders.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🌸</div><h3>Estradiol</h3><p>Measures estradiol, used to assess ovarian function and follicle development.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🌸</div><h3>Progesterone</h3><p>Measures progesterone, used to confirm ovulation and assess early pregnancy.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🌸</div><h3>Anti-Müllerian Hormone (AMH)</h3><p>Measures AMH, used to estimate the ovarian egg reserve.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 40,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🐐</div><h3>Brucella Test (Brucellosis)</h3><p>Detects antibodies against Brucella bacteria that cause brucellosis, an infection often transmitted from animals or unpasteurized animal products.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🤰</div><h3>Pregnancy Test</h3><p>Measures the pregnancy hormone (hCG) in blood to detect and confirm pregnancy.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 8,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🩺</div><h3>ASO Test (Tonsillitis)</h3><p>Measures antistreptolysin O antibodies that rise after a streptococcal infection. Helps assess sore throat and tonsillitis.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
+      <div class="service en-extra" hidden><div class="icon">🔥</div><h3>CRP (C-Reactive Protein)</h3><p>Measures C-reactive protein, a general marker of inflammation. Used to follow infections and inflammatory conditions.</p><span class="status ok">Available</span><div class="valid" style="margin-top:10px;font-weight:700;color:var(--navy);">SDG 10,000</div></div>
       </div>
+      <div style="text-align:center;margin-top:24px;"><button id="en-tests-toggle" class="btn btn-navy" type="button">Show all tests</button></div>
     </div>
   </section>
 
