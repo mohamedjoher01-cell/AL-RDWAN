@@ -1115,7 +1115,12 @@
     else { const el = document.getElementById(h); if (el) el.scrollIntoView(); }
   }
   window.addEventListener("hashchange", route);
+  /* عند فتح الرابط: ابدأ دائماً من أعلى الصفحة، ما عدا صفحات المقالات والنسخة الإنجليزية */
+  history.scrollRestoration = "manual";
+  const keepHash = /^#(article-|blog|en)/.test(location.hash);
+  if (location.hash && !keepHash) history.replaceState(null, "", location.pathname + location.search);
   route();
+  if (!keepHash) window.scrollTo({ top: 0, behavior: "instant" });
 
   document.getElementById("en-contact-form").addEventListener("submit", async e => {
     e.preventDefault();
