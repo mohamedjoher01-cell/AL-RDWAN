@@ -551,6 +551,27 @@
 }
 #view-sub .card h2 {font-size:20px}
 
+
+  /* ===== تهنئة إطلاق الموقع ===== */
+  .celebrate {
+    position: relative; z-index: 2; display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(120deg, #C9A227, #f3d77a 50%, #C9A227); color: var(--navy-dark);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 28px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.28); animation: popIn .8s cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  .celebrate .cel-icon { font-size: 34px; animation: bounceIcon 1.6s ease-in-out infinite; }
+  .celebrate p { font-size: 17px; font-weight: 700; line-height: 1.7; margin: 0; opacity: 1; max-width: none; }
+  .celebrate .cel-close {
+    margin-inline-start: auto; background: rgba(20,39,70,.12); border: 0; border-radius: 50%;
+    width: 32px; height: 32px; cursor: pointer; font-size: 18px; color: var(--navy-dark); flex-shrink: 0;
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(.85) translateY(-10px); } to { opacity: 1; transform: none; } }
+  .confetti { position: absolute; top: -14px; width: 9px; height: 15px; border-radius: 2px; z-index: 1; pointer-events: none; animation: confettiFall linear forwards; }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(560px) rotate(720deg); opacity: 0; }
+  }
+  @media (max-width: 520px) { .celebrate p { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -596,6 +617,13 @@
 
 <main id="top">
   <div class="hero">
+    <div class="container">
+      <div class="celebrate" id="celebrate-ar">
+        <span class="cel-icon">🎉</span>
+        <p>مبروك! يسعدنا ويشرّفنا أن نهنئ إدارة معمل الرضوان للتحاليل الطبية بإطلاق موقعها الإلكتروني الجديد. نتمنى لكم دوام التوفيق، وأن يكون هذا الموقع نافذة تخدم مرضاكم بثقة ويسر.</p>
+        <button class="cel-close" type="button" aria-label="إغلاق" onclick="this.parentElement.remove()">×</button>
+      </div>
+    </div>
     <div class="container hero-grid">
       <div>
         <h1>الرضوان <span>خبرة تمنحك الأمان</span></h1>
@@ -1138,6 +1166,24 @@
     extra.forEach(el => el.hidden = !open);
     e.currentTarget.textContent = open ? "Show fewer tests" : "Show all tests";
   });
+  /* ===== احتفال: قصاصات ملونة عند فتح الصفحة ===== */
+  (function () {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const colors = ["#C9A227", "#f3d77a", "#ffffff", "#25D366", "#2a4d86", "#e8664d"];
+    document.querySelectorAll(".hero").forEach(hero => {
+      for (let i = 0; i < 46; i++) {
+        const c = document.createElement("span");
+        c.className = "confetti";
+        c.style.left = Math.random() * 100 + "%";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDuration = (3 + Math.random() * 3) + "s";
+        c.style.animationDelay = (Math.random() * 1.5) + "s";
+        c.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+        hero.appendChild(c);
+        c.addEventListener("animationend", () => c.remove());
+      }
+    });
+  })();
   window.addEventListener("hashchange", route);
   /* عند فتح الرابط: ابدأ دائماً من أعلى الصفحة، ما عدا صفحات المقالات والنسخة الإنجليزية */
   history.scrollRestoration = "manual";
@@ -1232,6 +1278,13 @@
 </header>
 <main id="en-top">
   <div class="hero">
+    <div class="container">
+      <div class="celebrate" id="celebrate-en">
+        <span class="cel-icon">🎉</span>
+        <p>Congratulations to Radwan Medical Laboratory on the launch of your new website! Wishing you continued success in serving your patients.</p>
+        <button class="cel-close" type="button" aria-label="Close" onclick="this.parentElement.remove()">×</button>
+      </div>
+    </div>
     <div class="container hero-grid">
       <div>
         <h1>Radwan <span>Experience that gives you peace of mind</span></h1>
