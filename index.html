@@ -580,6 +580,11 @@
   }
   @media (max-width: 520px) { .celebrate p { font-size: 15px; } }
 
+  #en-review-form input, #en-review-form select, #en-review-form textarea {
+    background: #ffffff !important; color: #1d2433 !important; border: 1px solid #8a93a3 !important; font-size: 17px !important;
+  }
+  #en-review-form textarea { min-height: 110px; }
+  #en-review-form input[type="checkbox"] { width: auto; }
 </style>
 </head>
 <body>
@@ -916,7 +921,7 @@
 <footer>
   <div class="container">
     <p><strong>معمل الرضوان للتحاليل الطبية</strong> - الرضوان خبرة تمنحك الأمان</p>
-    <p>جميع الحقوق محفوظة © 2026</p>
+    <p>جميع الحقوق محفوظة © 2026 · <a href="#privacy" style="color:inherit;">سياسة الخصوصية</a></p>
   </div>
 </footer>
 </div>
@@ -931,6 +936,8 @@
     <ul class="menu" id="en-menu">
       <li><a href="#en-services">Tests</a></li>
       <li><a href="#en-articles">Articles</a></li>
+      <li><a href="#en-about">About</a></li>
+      <li><a href="#en-reviews">Reviews</a></li>
       <li><a href="#en-why">Why us</a></li>
       <li><a href="#en-faq">FAQ</a></li>
       <li><a href="#en-contact">Contact</a></li>
@@ -1002,6 +1009,49 @@
       <div style="text-align:center;margin-top:26px;"><a class="btn btn-navy" href="#en-blog">All articles</a></div>
     </div>
   </section>
+  <section id="en-about" class="alt">
+    <div class="container">
+      <div class="section-title"><h2>About the Laboratory</h2><div class="bar"></div><p>Radwan Medical Laboratory, Al-Jumhuriya District, Al Qadarif</p></div>
+      <div class="about-grid">
+        <div class="card"><h3>Our Mission</h3><p>We provide accurate and reliable medical tests, so that every patient receives a clear result in good time, as a sound basis for treatment decisions.</p></div>
+        <div class="card">
+          <h3>Laboratory Management</h3>
+          <p>The laboratory is run by qualified staff who apply quality and safety standards at every stage of testing.</p>
+          <div class="doctor"><div class="avatar">A</div><div><strong>Dr. Asma Bashir Ahmed Ismail</strong><div style="color: var(--muted); font-size: 15px;">BSc Laboratory Sciences, Omdurman Islamic University<br>MSc Laboratory Sciences, Al-Neelain University</div></div></div>
+          <div class="doctor" style="margin-top: 14px;"><div class="avatar">M</div><div><strong>Laboratory Supervisor: Dr. Mohamed Al-Dhafir Johar</strong></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="en-reviews">
+    <div class="container">
+      <div class="section-title"><h2>Patient Reviews</h2><div class="bar"></div><p>Your feedback helps us improve. We publish a review only with your consent</p></div>
+      <div id="en-reviews-list" class="offers"></div>
+      <div class="card" style="max-width: 680px; margin: 40px auto 0;">
+        <h3>Share your experience</h3>
+        <form id="en-review-form" style="color: var(--text); margin-top: 12px;">
+          <input type="text" name="name" placeholder="First name or initials only" required>
+          <select name="rating" required>
+            <option value="">Rating</option>
+            <option value="5">5 stars - Excellent</option>
+            <option value="4">4 stars - Very good</option>
+            <option value="3">3 stars - Good</option>
+            <option value="2">2 stars - Fair</option>
+            <option value="1">1 star - Not satisfied</option>
+          </select>
+          <textarea name="comment" placeholder="Write your experience (please do not include details of your medical result)" required></textarea>
+          <label style="display:flex; gap:10px; align-items:flex-start; font-size:15px; color: var(--muted);">
+            <input type="checkbox" name="consent" required style="width:auto; margin-top:6px;">
+            <span>I agree that my review may be published without my full name, personal details or results.</span>
+          </label>
+          <button class="btn btn-navy" type="submit" style="justify-self: start;">Send review</button>
+        </form>
+        <div id="en-review-result" style="margin-top: 16px;"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="en-why" class="alt">
     <div class="container">
       <div class="section-title"><h2>Why Radwan?</h2><div class="bar"></div></div>
@@ -1062,7 +1112,7 @@
 <footer>
   <div class="container">
     <p><strong>Radwan Medical Laboratory</strong> - Experience that gives you peace of mind</p>
-    <p>All rights reserved © 2026</p>
+    <p>All rights reserved © 2026 · <a href="#en-privacy" style="color:inherit;">Privacy Policy</a></p>
   </div>
 </footer>
 
@@ -1183,6 +1233,50 @@
 <h2>After the test</h2>
 <p>Keep a copy of your result and review it with your doctor. Do not compare your results with someone else's, because each person has their own reference values and context.</p><div class="notice"><strong>Note:</strong> This content is for general awareness only and does not replace a doctor's advice. Do not start or change any treatment based on what you read here, and discuss your result with your doctor.</div><a class="cta" href="https://wa.me/249901133700?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20a%20test" target="_blank" rel="noopener">💬 Ask on WhatsApp</a></div></template>
 <template id="tpl-en-blog"><div class="wrap"><h1>Health Awareness Articles</h1><div class="meta">Simple medical information. Articles do not replace a doctor's advice.</div><a class="card" href="#en-article-blood-sugar-test"><h2>Blood Sugar Tests: Types and How to Prepare</h2><p>A simple guide to the main blood sugar tests, why they are ordered, and how to prepare for them.</p></a><a class="card" href="#en-article-cbc-test"><h2>Complete Blood Count (CBC): What Does It Tell Us?</h2><p>The parts of the blood measured by a complete blood count, why it is ordered, and how to understand the result in general terms.</p></a><a class="card" href="#en-article-prepare-for-lab-test"><h2>Your Guide to Preparing for Lab Tests</h2><p>Simple steps before a lab test that help you get an accurate and reliable result.</p></a></div></template>
+<template id="tpl-privacy"><div class="wrap"><h1>سياسة الخصوصية</h1><div class="meta">آخر تحديث: ديسمبر 2026</div>
+<p>يلتزم معمل الرضوان للتحاليل الطبية بحماية خصوصية مرضاه وبياناتهم الشخصية والطبية. توضح هذه السياسة البيانات التي نجمعها، وكيف نستخدمها، ومتى نشاركها، وما حقوقك.</p>
+<h2>البيانات التي نجمعها</h2>
+<ul>
+<li>البيانات التي ترسلها في نماذج الحجز أو الاستفسار أو الشكاوى أو التقييمات، مثل الاسم ورقم الهاتف والرسالة.</li>
+<li>البيانات التي ترسلها لنا عبر واتساب أو الهاتف لغرض الحجز أو استلام النتائج.</li>
+<li>نتائج التحاليل والبيانات الطبية المرتبطة بها، وتُحفظ في سجل المعمل فقط.</li>
+</ul>
+<h2>كيف نستخدم بياناتك</h2>
+<p>نستخدم بياناتك لتنظيم الحجز، والتواصل معك بشأن الموعد أو النتيجة، وتحسين خدماتنا والرد على شكاواك. لا نستخدمها لأي غرض تسويقي دون موافقتك.</p>
+<h2>مشاركة البيانات</h2>
+<p>لا نبيع بياناتك ولا نؤجرها. قد نستعين بخدمات تقنية تساعدنا في تشغيل الموقع واستقبال النماذج، وتقتصر مشاركة البيانات معها على ما يلزم لتقديم الخدمة. وتُسلَّم النتائج للمريض نفسه أو لمن يفوّضه كتابةً.</p>
+<h2>التقييمات وآراء المرضى</h2>
+<p>لا ننشر أي تقييم إلا بعد موافقتك الصريحة، ونعرض الاسم الأول أو الأحرف الأولى فقط. لا ننشر أي تفاصيل طبية أو نتائج أو بيانات شخصية.</p>
+<h2>ملفات الارتباط والخدمات الخارجية</h2>
+<p>قد تضع خدمات خارجية مثل خرائط Google ملفات خاصة بها عند عرض الخريطة، ولا نتحكم في هذه الملفات. يمكنك مراجعة سياسة تلك الخدمات مباشرة.</p>
+<h2>الحفظ والأمان</h2>
+<p>نحتفظ ببياناتك للمدة اللازمة لتقديم الخدمة والالتزام بالأنظمة الطبية المعمول بها، ونتخذ إجراءات معقولة لحمايتها من الوصول غير المصرح به.</p>
+<h2>حقوقك</h2>
+<p>يحق لك طلب الاطلاع على بياناتك، أو تصحيحها، أو طلب حذف ما لا يلزم الاحتفاظ به، أو سحب موافقتك على نشر تقييمك في أي وقت. للطلب تواصل معنا عبر الهاتف أو واتساب.</p>
+<h2>التواصل</h2>
+<p>الهاتف: 0901133700 · واتساب: +249901133700 · العنوان: الجمهورية - القضارف.</p></div></template>
+<template id="tpl-en-privacy"><div class="wrap"><h1>Privacy Policy</h1><div class="meta">Last updated: December 2026</div>
+<p>Radwan Medical Laboratory is committed to protecting the privacy of our patients and their personal and medical information. This policy explains what data we collect, how we use it, when we share it, and what your rights are.</p>
+<h2>Data we collect</h2>
+<ul>
+<li>Information you send in booking, inquiry, complaint or review forms, such as your name, phone number and message.</li>
+<li>Information you send us by WhatsApp or phone for booking or receiving results.</li>
+<li>Test results and related medical data, which are kept in the laboratory records only.</li>
+</ul>
+<h2>How we use your data</h2>
+<p>We use your data to arrange bookings, contact you about an appointment or result, improve our services and respond to your complaints. We do not use it for marketing without your consent.</p>
+<h2>Sharing your data</h2>
+<p>We do not sell or rent your data. We may use technology services that help us run the website and receive forms, and sharing with them is limited to what is needed to provide the service. Results are released only to the patient or to a person the patient authorizes in writing.</p>
+<h2>Reviews and patient feedback</h2>
+<p>We publish a review only after your explicit consent, and we show only a first name or initials. We never publish medical details, results or personal data.</p>
+<h2>Cookies and third-party services</h2>
+<p>Third-party services such as Google Maps may place their own cookies when their content is displayed. We do not control those cookies, and you can review those services' policies directly.</p>
+<h2>Storage and security</h2>
+<p>We keep your data for as long as needed to provide the service and to meet applicable medical record requirements, and we take reasonable steps to protect it from unauthorized access.</p>
+<h2>Your rights</h2>
+<p>You may request access to your data, ask us to correct it, ask us to delete what we no longer need to keep, or withdraw your consent to publish your review at any time. To make a request, contact us by phone or WhatsApp.</p>
+<h2>Contact</h2>
+<p>Phone: 0901133700 · WhatsApp: +249901133700 · Address: Al-Jumhuriya District, Al Qadarif, Sudan.</p></div></template>
 <template id="tpl-blog">
 <h1>المقالات الطبية التوعوية</h1>
 <div class="meta">معلومات مبسطة لمساعدتك على فهم فحوصاتك. لا تغني عن استشارة الطبيب.</div>
@@ -1393,6 +1487,23 @@
         </div>`).join("");
     }
   })();
+  (function () {
+    const el = document.getElementById("en-reviews-list");
+    if (REVIEWS.length === 0) {
+      el.innerHTML = '<div class="empty" style="grid-column: 1 / -1;">No reviews have been published yet. Share your experience below.</div>';
+    } else {
+      el.innerHTML = REVIEWS.map(r => `
+        <div class="card">
+          <div style="color: var(--gold); font-size: 18px; letter-spacing: 2px;">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
+          <p style="margin: 10px 0; color: var(--text);">${r.text_en || r.text}</p>
+          <strong style="color: var(--navy);">${r.name}</strong>
+        </div>`).join("");
+    }
+  })();
+  document.getElementById("en-review-form").addEventListener("submit", e => {
+    e.preventDefault();
+    sendForm(e.target, "New review - Radwan Lab", document.getElementById("en-review-result"));
+  });
   document.getElementById("review-form").addEventListener("submit", e => {
     e.preventDefault();
     sendForm(e.target, "تقييم جديد - معمل الرضوان", document.getElementById("review-result"));
@@ -1440,12 +1551,11 @@
     document.getElementById("en-menu").classList.remove("open");
     toggleDrawer(false);
     const h = decodeURIComponent(location.hash.slice(1));
-    const isEnArticle = h.startsWith("en-article-") || h === "en-blog";
-    const isArArticle = h.startsWith("article-") || h === "blog";
+    const isEnArticle = h.startsWith("en-article-") || h === "en-blog" || h === "en-privacy";
+    const isArArticle = h.startsWith("article-") || h === "blog" || h === "privacy";
     if (isEnArticle || isArArticle) {
-      const id = isEnArticle
-        ? (h === "en-blog" ? "tpl-en-blog" : "tpl-en-article-" + h.slice(11))
-        : (h === "blog" ? "tpl-blog" : "tpl-article-" + h.slice(8));
+      const TPL = { "en-blog": "tpl-en-blog", "blog": "tpl-blog", "en-privacy": "tpl-en-privacy", "privacy": "tpl-privacy" };
+      const id = TPL[h] || (isEnArticle ? "tpl-en-article-" + h.slice(11) : "tpl-article-" + h.slice(8));
       const tpl = document.getElementById(id);
       if (tpl) {
         const lang = isEnArticle ? "en" : "ar";
