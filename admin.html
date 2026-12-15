@@ -981,7 +981,9 @@
       <button type="button" data-nav="reviews">التقييمات والتعليقات</button>
       <button type="button" data-nav="messages">الرسائل والطلبات</button>
       <button type="button" data-nav="admins">المشرفون</button>
+      <button type="button" id="enable-alerts">تفعيل تنبيهات المتصفح</button>
     </nav>
+    <div id="new-msg-banner" hidden style="position:fixed;top:90px;left:50%;transform:translateX(-50%);background:#C9A227;color:#142746;padding:12px 20px;border-radius:12px;font-weight:700;z-index:999;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer;max-width:90%;"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
       <h2 style="color:#1F3864;">إدارة الفحوصات</h2>
       <button id="logout-btn" class="btn btn-navy" type="button">تسجيل الخروج</button>
@@ -1976,7 +1978,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
@@ -2272,6 +2274,58 @@
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }));
 
+  /* ----- Alerts for new messages (free: works while the admin panel is open) ----- */
+  let alertsStarted = false, alertsReady = false;
+  function setNewCount(n) {
+    const base = document.title.replace(/^\(\d+\)\s/, "");
+    document.title = (n ? "(" + n + ") " : "") + base;
+    const b = document.querySelector('#admin-nav [data-nav="messages"]');
+    if (b) b.textContent = n ? "الرسائل والطلبات (" + n + ")" : "الرسائل والطلبات";
+  }
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.2;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.4);
+    } catch (e) {}
+  }
+  function showBanner(text) {
+    const el = $("new-msg-banner");
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.hidden = true; }, 20000);
+  }
+  function startMessageAlerts() {
+    if (alertsStarted) return;
+    alertsStarted = true;
+    onSnapshot(query(collection(db, "messages"), where("status", "==", "new")), snap => {
+      setNewCount(snap.size);
+      if (!alertsReady) { alertsReady = true; return; }
+      snap.docChanges().forEach(ch => {
+        if (ch.type !== "added") return;
+        const m = ch.doc.data();
+        const text = "رسالة جديدة: " + (m.name || "") + " (" + (MSG_LABEL[m.type] || "") + ")";
+        beep();
+        showBanner(text);
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("معمل الرضوان", { body: text });
+        }
+      });
+    });
+  }
+  $("new-msg-banner").addEventListener("click", () => {
+    $("new-msg-banner").hidden = true;
+    document.querySelector(".sec-messages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("enable-alerts").addEventListener("click", async () => {
+    if (!("Notification" in window)) { $("enable-alerts").textContent = "المتصفح لا يدعم التنبيهات"; return; }
+    const result = await Notification.requestPermission();
+    $("enable-alerts").textContent = result === "granted" ? "التنبيهات مفعّلة ✓" : "لم تُفعّل التنبيهات";
+  });
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2322,7 +2376,7 @@
     if (can("faq")) loadAdminFaq();
     if (can("articles")) loadAdminArticles();
     if (can("reviews")) loadAdminReviews();
-    if (can("messages")) loadAdminMessages();
+    if (can("messages")) { loadAdminMessages(); startMessageAlerts(); }
     if (me.role === "owner") loadAdmins();
   });
 
