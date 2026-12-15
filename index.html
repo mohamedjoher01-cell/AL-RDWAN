@@ -760,6 +760,7 @@
           <input type="tel" name="phone" placeholder="رقم الهاتف" required>
           <p style="margin:0;color:#1d2433;font-weight:700;">اختر الفحوصات المطلوبة (يمكن اختيار أكثر من فحص):</p>
           <div id="booking-test" class="booking-tests"></div>
+          <div id="booking-total" style="font-weight:700;color:#1F3864;min-height:24px;"></div>
           
           <input type="text" name="time" placeholder="الوقت المفضل (مثال: 10 صباحاً)">
           <button class="btn btn-navy" type="submit" style="justify-self: start;">إرسال طلب الحجز</button>
@@ -1757,10 +1758,21 @@
 
   /* ===== الحجز ===== */
   const bookingSelect = document.getElementById("booking-test");
+  function bookingTotal() {
+    let sum = 0;
+    document.querySelectorAll('#booking-form input[name="test"]:checked').forEach(c => sum += Number(c.dataset.price || 0));
+    return sum;
+  }
+  function updateBookingTotal() {
+    const sum = bookingTotal();
+    document.getElementById("booking-total").textContent = sum ? "المجموع التقديري: " + sum.toLocaleString("en-US") + " جنيه" : "";
+  }
   function renderBookingTests() {
     bookingSelect.innerHTML = TESTS.map((t, i) =>
-      `<label><input type="checkbox" name="test" value="${t.name}"> <span>${t.name}</span></label>`).join("");
+      `<label><input type="checkbox" name="test" value="${t.name}" data-price="${String(t.price || "").replace(/\D/g, "")}"> <span>${t.name}</span></label>`).join("");
+    updateBookingTotal();
   }
+  bookingSelect.addEventListener("change", updateBookingTotal);
   renderBookingTests();
   document.getElementById("booking-form").addEventListener("submit", e => {
     e.preventDefault();
@@ -2214,7 +2226,11 @@
       name: v("name"), phone: v("phone"), message: v("message"),
       status: "new", createdAt: Date.now()
     };
-    if (form.id === "booking-form") data.test = [...form.querySelectorAll('input[name="test"]:checked')].map(c => c.value).join("، ");
+    if (form.id === "booking-form") {
+      const checked = [...form.querySelectorAll('input[name="test"]:checked')];
+      const total = checked.reduce((s, c) => s + Number(c.dataset.price || 0), 0);
+      data.test = checked.map(c => c.value).join("، ") + (total ? " — المجموع التقديري: " + total.toLocaleString("en-US") + " جنيه" : "");
+    }
     if (form.elements["time"]) data.time = v("time");
     if (form.elements["type"]) data.subtype = v("type");
     await addDoc(collection(db, "messages"), data);
