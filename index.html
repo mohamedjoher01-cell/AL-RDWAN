@@ -2294,9 +2294,23 @@
       const t = d.data();
       return `<div class="admin-row">
         <div><strong>${esc(t.icon)} ${esc(t.name)}</strong> <span style="color:#5b6474;">(${esc(t.code)})</span><div style="color:#5b6474;font-size:15px;">${esc(t.price)} · ${t.available ? "متوفر" : "غير متوفر"}</div></div>
-        <button class="danger" data-del="${d.id}" type="button">حذف</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-tprice="${d.id}" data-current="${esc(t.price)}" type="button">تعديل السعر</button>
+          <button class="btn btn-navy" data-tavail="${d.id}" data-available="${t.available ? "true" : "false"}" type="button">${t.available ? "جعله غير متوفر" : "جعله متوفر"}</button>
+          <button class="danger" data-del="${d.id}" type="button">حذف</button>
+        </div>
       </div>`;
     }).join("");
+    document.querySelectorAll("[data-tprice]").forEach(b => b.addEventListener("click", async () => {
+      const value = prompt("السعر الجديد للفحص (مثال: 12,000 جنيه)", b.dataset.current);
+      if (value === null || !value.trim()) return;
+      await updateDoc(doc(db, "tests", b.dataset.tprice), { price: value.trim() });
+      loadAdminTests();
+    }));
+    document.querySelectorAll("[data-tavail]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "tests", b.dataset.tavail), { available: b.dataset.available !== "true" });
+      loadAdminTests();
+    }));
     document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
       if (!confirm("هل تريد حذف هذا الفحص؟")) return;
       await deleteDoc(doc(db, "tests", b.dataset.del));
