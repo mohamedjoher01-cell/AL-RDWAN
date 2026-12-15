@@ -1045,6 +1045,11 @@
       <div id="article-msg" class="msg"></div>
       <div id="admin-articles" style="margin-top:14px;"></div>
     </div>
+    <div class="card sec-reviews" style="margin-bottom:24px;">
+      <h3>التقييمات وتعليقات القراء</h3>
+      <p style="color:#5b6474;margin-top:8px;">التقييمات والتعليقات الجديدة تظهر هنا بانتظار المراجعة. لا يظهر أي منها للزوار قبل أن تقبله.</p>
+      <div id="admin-reviews" style="margin-top:10px;"></div>
+    </div>
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
@@ -1056,6 +1061,7 @@
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_info"> معلومات المعمل</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_faq"> الأسئلة الشائعة</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_articles"> المقالات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_reviews"> التقييمات والتعليقات</label>
         <button class="btn btn-navy" type="submit">حفظ المشرف</button>
       </form>
       <div id="admin-msg" class="msg"></div>
@@ -1726,14 +1732,8 @@
         </div>`).join("");
     }
   })();
-  document.getElementById("en-review-form").addEventListener("submit", e => {
-    e.preventDefault();
-    sendForm(e.target, "New review - Radwan Lab", document.getElementById("en-review-result"));
-  });
-  document.getElementById("review-form").addEventListener("submit", e => {
-    e.preventDefault();
-    sendForm(e.target, "تقييم جديد - معمل الرضوان", document.getElementById("review-result"));
-  });
+
+
   /* ===== الحجز ===== */
   const bookingSelect = document.getElementById("booking-test");
   bookingSelect.innerHTML = '<option value="">اختر الفحص</option>' + TESTS.map(t => '<option>' + t.name + '</option>').join("");
@@ -1844,11 +1844,7 @@
             <p style="margin:0;"><strong>كيف تجاوزها:</strong> ${c.solution}</p>
           </div>`).join("");
   }
-  document.addEventListener("submit", e => {
-    if (e.target.id !== "comment-form") return;
-    e.preventDefault();
-    sendForm(e.target, "تجربة قارئ على مقال الصحة النفسية", document.getElementById("comment-result"));
-  });
+
   window.addEventListener("hashchange", route);
   /* عند فتح الرابط: ابدأ دائماً من أعلى الصفحة، ما عدا صفحات المقالات والنسخة الإنجليزية */
   history.scrollRestoration = "manual";
@@ -1929,7 +1925,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
@@ -2029,6 +2025,7 @@
   loadPublicContact().catch(() => {});
   loadPublicFaq().catch(() => {});
   loadPublicArticles().catch(() => {});
+  loadPublicReviews().catch(() => {});
 
   /* ----- FAQ (visitors) ----- */
   const FAQ_DEFAULTS = [{"q_ar": "ما ساعات العمل؟", "a_ar": "من الثامنة صباحاً حتى التاسعة والنصف مساءً.", "q_en": "What are your working hours?", "a_en": "Every day from 8:00 AM to 9:30 PM."}, {"q_ar": "كيف أستلم النتيجة؟", "a_ar": "يمكنك استلام النتيجة ورقياً من المعمل، أو عبر واتساب بصيغة PDF.", "q_en": "How do I get my results?", "a_en": "You can collect a printed copy from the lab, or receive a PDF via WhatsApp."}, {"q_ar": "هل أحتاج إلى حجز مسبق؟", "a_ar": "يمكنك الحجز من خلال نموذج الحجز في هذه الصفحة، أو بالاتصال بنا مباشرة.", "q_en": "Do I need an appointment?", "a_en": "You can book through the form on this page, on WhatsApp, or by calling us."}, {"q_ar": "هل تختلف تعليمات الفحوصات؟", "a_ar": "نعم، بعض الفحوصات تحتاج إلى تحضير خاص قبل الحضور، لذا يُنصح بالتواصل معنا للتأكد من التعليمات الخاصة بالفحص المطلوب.", "q_en": "Do some tests need preparation?", "a_en": "Yes. Some tests need special preparation, such as fasting. Please contact us to confirm the instructions for your test."}, {"q_ar": "هل يمكنني الحجز عبر واتساب؟", "a_ar": "نعم، أرسل طلب الحجز عبر واتساب على الرقم 0901133700 أو من نموذج الحجز في هذه الصفحة.", "q_en": "Can I book on WhatsApp?", "a_en": "Yes, send your booking request on WhatsApp at +249 901 133 700."}, {"q_ar": "هل تحتاج بعض الفحوصات إلى صيام؟", "a_ar": "نعم، مثل فحص السكر الصائم. تختلف التعليمات حسب الفحص، فاطلع على المقالات التوعوية أو تواصل معنا قبل الحضور.", "q_en": "Do some tests require fasting?", "a_en": "Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit."}, {"q_ar": "هل نتيجة التحليل تكفي للتشخيص؟", "a_ar": "نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.", "q_en": "Is a test result enough for a diagnosis?", "a_en": "A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed."}, {"q_ar": "هل بياناتي وتقييماتي محمية؟", "a_ar": "نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.", "q_en": "Is my information and feedback protected?", "a_en": "Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results."}];
@@ -2091,6 +2088,60 @@
       list.map(a => `<a class="card" href="#article-${a.slug}"><h2>${esc(a.title)}</h2><p>${esc(a.desc)}</p></a>`).join("");
   }
 
+  /* ----- Reviews and comments (visitors) ----- */
+  async function loadPublicReviews() {
+    const snap = await getDocs(query(collection(db, "reviews"), where("status", "==", "approved")));
+    const items = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const reviews = items.filter(r => r.type === "review");
+    const comments = items.filter(r => r.type === "comment" && r.slug === "mental-health-workplace");
+
+    if (reviews.length) {
+      $("reviews-list").innerHTML = reviews.map(r => `
+        <div class="card">
+          <div style="color: var(--gold); font-size: 18px; letter-spacing: 2px;">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
+          <p style="margin: 10px 0; color: var(--text);">${esc(r.text)}</p>
+          <strong style="color: var(--navy);">${esc(r.name)}</strong>
+        </div>`).join("");
+      $("en-reviews-list").innerHTML = $("reviews-list").innerHTML;
+    }
+    ARTICLE_COMMENTS.length = 0;
+    comments.forEach(c => ARTICLE_COMMENTS.push({ name: c.name, problem: c.problem, solution: c.solution }));
+    if (location.hash === "#article-mental-health-workplace") renderArticleComments();
+  }
+
+  async function submitReview(e, boxId, okText) {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "reviews"), {
+        type: "review", name: f.name.value.trim(), rating: Number(f.rating.value),
+        text: f.comment.value.trim(), status: "pending", createdAt: Date.now()
+      });
+      f.reset();
+      showMsg(boxId, true, okText);
+    } catch (err) {
+      showMsg(boxId, false, "تعذّر الإرسال. حاول مرة أخرى بعد قليل.");
+    }
+  }
+  $("review-form").addEventListener("submit", e => submitReview(e, "review-result", "شكراً لك، تم استلام تقييمك وسيُنشر بعد مراجعته."));
+  $("en-review-form").addEventListener("submit", e => submitReview(e, "en-review-result", "Thank you, your review was received and will be published after review."));
+
+  document.addEventListener("submit", async e => {
+    if (e.target.id !== "comment-form") return;
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "reviews"), {
+        type: "comment", slug: "mental-health-workplace", name: f.name.value.trim(),
+        problem: f.problem.value.trim(), solution: f.solution.value.trim(), status: "pending", createdAt: Date.now()
+      });
+      f.reset();
+      showMsg("comment-result", true, "شكراً لمشاركتك، ستُنشر تجربتك بعد مراجعتها.");
+    } catch (err) {
+      showMsg("comment-result", false, "تعذّر الإرسال. حاول مرة أخرى بعد قليل.");
+    }
+  });
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2128,12 +2179,14 @@
     document.querySelectorAll(".sec-info").forEach(el => el.hidden = !can("info"));
     document.querySelectorAll(".sec-faq").forEach(el => el.hidden = !can("faq"));
     document.querySelectorAll(".sec-articles").forEach(el => el.hidden = !can("articles"));
+    document.querySelectorAll(".sec-reviews").forEach(el => el.hidden = !can("reviews"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
     if (can("tests")) loadAdminTests();
     if (can("offers")) loadAdminOffers();
     if (can("info")) loadAdminInfo();
     if (can("faq")) loadAdminFaq();
     if (can("articles")) loadAdminArticles();
+    if (can("reviews")) loadAdminReviews();
     if (me.role === "owner") loadAdmins();
   });
 
@@ -2398,13 +2451,48 @@
     loadAdminArticles(); loadPublicArticles();
   });
 
+  /* ================= Reviews and comments (admin) ================= */
+  async function loadAdminReviews() {
+    const snap = await getDocs(query(collection(db, "reviews"), orderBy("createdAt", "desc")));
+    if (snap.empty) { $("admin-reviews").innerHTML = '<p style="color:#5b6474;">لا توجد تقييمات أو تعليقات بعد.</p>'; return; }
+    $("admin-reviews").innerHTML = snap.docs.map(d => {
+      const r = d.data();
+      const approved = r.status === "approved";
+      const label = r.type === "comment" ? "تعليق على مقال" : "تقييم";
+      const body = r.type === "comment"
+        ? `<div><strong>المشكلة:</strong> ${esc(r.problem)}</div><div><strong>كيف تجاوزها:</strong> ${esc(r.solution)}</div>`
+        : `<div>${"★".repeat(r.rating || 0)}${"☆".repeat(5 - (r.rating || 0))}</div><div>${esc(r.text)}</div>`;
+      return `<div class="admin-row" style="align-items:flex-start;">
+        <div style="flex:1;min-width:0;">
+          <strong>${esc(r.name)}</strong> <span style="color:#5b6474;">(${label})</span>
+          <span style="margin-inline-start:8px;font-size:14px;color:${approved ? "#1F3864" : "#b3261e"};">${approved ? "منشور" : "بانتظار المراجعة"}</span>
+          <div style="margin-top:6px;">${body}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-rstatus="${d.id}" data-approved="${approved}" type="button">${approved ? "إخفاء" : "قبول ونشر"}</button>
+          <button class="danger" data-rdel="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-rstatus]").forEach(b => b.addEventListener("click", async () => {
+      const approve = b.dataset.approved !== "true";
+      await updateDoc(doc(db, "reviews", b.dataset.rstatus), { status: approve ? "approved" : "pending" });
+      loadAdminReviews(); loadPublicReviews();
+    }));
+    document.querySelectorAll("[data-rdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا النص نهائياً؟")) return;
+      await deleteDoc(doc(db, "reviews", b.dataset.rdel));
+      loadAdminReviews(); loadPublicReviews();
+    }));
+  }
+
   /* ================= Sub-admins (owner only) ================= */
   async function loadAdmins() {
     const snap = await getDocs(collection(db, "Admin"));
     const rows = snap.docs.map(d => {
       const a = d.data();
       const perms = a.role === "owner" ? "كل الصلاحيات"
-        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : ""]
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : "", a.permissions?.reviews ? "التقييمات والتعليقات" : ""]
             .filter(Boolean).join("، ") || "بدون صلاحيات";
       return `<div class="admin-row">
         <div><strong>${esc(a.email)}</strong>
@@ -2429,7 +2517,7 @@
     try {
       await setDoc(doc(db, "Admin", uid), {
         email: f.email.value.trim(), role: "editor",
-        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked, articles: f.p_articles.checked }
+        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked }
       });
       f.reset();
       showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
