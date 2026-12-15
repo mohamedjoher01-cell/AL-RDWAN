@@ -816,7 +816,7 @@
         <div class="bar"></div>
         <p>معلومات مبسطة لمساعدتك على فهم فحوصاتك. المقالات لا تغني عن استشارة الطبيب</p>
       </div>
-      <div class="offers">
+      <div class="offers" id="articles-list">
         <a class="offer" href="#article-blood-sugar-test"><span class="tag">مقال</span><h3>فحص السكر: أنواعه وكيف تستعد له</h3><p>شرح مبسط لأنواع فحوص السكر وتحضيراتها.</p><div class="valid">اقرأ المقال ←</div></a>
         <a class="offer" href="#article-cbc-test"><span class="tag">مقال</span><h3>تعداد الدم الكامل: ماذا يخبرنا؟</h3><p>مكونات الدم وأسباب طلب هذا الفحص وكيف تفهم نتيجته.</p><div class="valid">اقرأ المقال ←</div></a>
         <a class="offer" href="#article-prepare-for-lab-test"><span class="tag">مقال</span><h3>دليلك للاستعداد للتحاليل الطبية</h3><p>خطوات بسيطة قبل الفحص لتحصل على نتيجة دقيقة.</p><div class="valid">اقرأ المقال ←</div></a>
@@ -1030,6 +1030,21 @@
       <div id="faq-msg" class="msg"></div>
       <div id="admin-faqs" style="margin-top:14px;"></div>
     </div>
+    <div class="card sec-articles" style="margin-bottom:24px;">
+      <h3>المقالات</h3>
+      <p style="color:#5b6474;margin-top:8px;">تظهر المقالات المنشورة في قسم المقالات وصفحة "كل المقالات". الكتابة: اكتب فقرات مفصولة بسطر فارغ، وابدأ السطر بـ ## لعنوان فرعي، أو بـ - لقائمة نقاط.</p>
+      <button id="articles-seed-btn" class="btn btn-gold" type="button" style="margin-top:8px;">نقل المقالات الحالية</button>
+      <form id="article-form" style="margin-top:14px;">
+        <input type="text" name="title" placeholder="عنوان المقال" required>
+        <input type="text" name="desc" placeholder="وصف قصير يظهر في البطاقة" required>
+        <textarea name="body" placeholder="نص المقال" rows="10" required></textarea>
+        <input type="url" name="pdf" placeholder="رابط ملف PDF للتحميل (اختياري)">
+        <select name="published"><option value="true">منشور</option><option value="false">مسودة (مخفي)</option></select>
+        <button class="btn btn-navy" type="submit">إضافة المقال</button>
+      </form>
+      <div id="article-msg" class="msg"></div>
+      <div id="admin-articles" style="margin-top:14px;"></div>
+    </div>
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
@@ -1040,6 +1055,7 @@
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_offers"> إدارة العروض</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_info"> معلومات المعمل</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_faq"> الأسئلة الشائعة</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_articles"> المقالات</label>
         <button class="btn btn-navy" type="submit">حفظ المشرف</button>
       </form>
       <div id="admin-msg" class="msg"></div>
@@ -2012,6 +2028,7 @@
   loadPublicOffers().catch(() => {});
   loadPublicContact().catch(() => {});
   loadPublicFaq().catch(() => {});
+  loadPublicArticles().catch(() => {});
 
   /* ----- FAQ (visitors) ----- */
   const FAQ_DEFAULTS = [{"q_ar": "ما ساعات العمل؟", "a_ar": "من الثامنة صباحاً حتى التاسعة والنصف مساءً.", "q_en": "What are your working hours?", "a_en": "Every day from 8:00 AM to 9:30 PM."}, {"q_ar": "كيف أستلم النتيجة؟", "a_ar": "يمكنك استلام النتيجة ورقياً من المعمل، أو عبر واتساب بصيغة PDF.", "q_en": "How do I get my results?", "a_en": "You can collect a printed copy from the lab, or receive a PDF via WhatsApp."}, {"q_ar": "هل أحتاج إلى حجز مسبق؟", "a_ar": "يمكنك الحجز من خلال نموذج الحجز في هذه الصفحة، أو بالاتصال بنا مباشرة.", "q_en": "Do I need an appointment?", "a_en": "You can book through the form on this page, on WhatsApp, or by calling us."}, {"q_ar": "هل تختلف تعليمات الفحوصات؟", "a_ar": "نعم، بعض الفحوصات تحتاج إلى تحضير خاص قبل الحضور، لذا يُنصح بالتواصل معنا للتأكد من التعليمات الخاصة بالفحص المطلوب.", "q_en": "Do some tests need preparation?", "a_en": "Yes. Some tests need special preparation, such as fasting. Please contact us to confirm the instructions for your test."}, {"q_ar": "هل يمكنني الحجز عبر واتساب؟", "a_ar": "نعم، أرسل طلب الحجز عبر واتساب على الرقم 0901133700 أو من نموذج الحجز في هذه الصفحة.", "q_en": "Can I book on WhatsApp?", "a_en": "Yes, send your booking request on WhatsApp at +249 901 133 700."}, {"q_ar": "هل تحتاج بعض الفحوصات إلى صيام؟", "a_ar": "نعم، مثل فحص السكر الصائم. تختلف التعليمات حسب الفحص، فاطلع على المقالات التوعوية أو تواصل معنا قبل الحضور.", "q_en": "Do some tests require fasting?", "a_en": "Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit."}, {"q_ar": "هل نتيجة التحليل تكفي للتشخيص؟", "a_ar": "نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.", "q_en": "Is a test result enough for a diagnosis?", "a_en": "A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed."}, {"q_ar": "هل بياناتي وتقييماتي محمية؟", "a_ar": "نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.", "q_en": "Is my information and feedback protected?", "a_en": "Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results."}];
@@ -2024,6 +2041,54 @@
     const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
     if (snap.empty) return;
     renderFaq(snap.docs.map(d => d.data()));
+  }
+
+  /* ----- Articles (visitors) ----- */
+  function articleBody(text) {
+    const out = [];
+    let list = null;
+    for (const raw of String(text).split(/\n/)) {
+      const line = raw.trim();
+      if (line.startsWith("- ")) {
+        if (!list) { list = []; out.push({ ul: list }); }
+        list.push(line.slice(2));
+        continue;
+      }
+      list = null;
+      if (!line) continue;
+      if (line.startsWith("## ")) out.push({ h2: line.slice(3) });
+      else out.push({ p: line });
+    }
+    return out.map(b => b.h2 ? `<h2>${esc(b.h2)}</h2>` : b.ul ? `<ul>${b.ul.map(li => `<li>${esc(li)}</li>`).join("")}</ul>` : `<p>${esc(b.p)}</p>`).join("");
+  }
+
+  function articleInner(a) {
+    if (a.html) return a.html;
+    const pdf = a.pdf ? `<p><a class="cta" href="${esc(a.pdf)}" target="_blank" rel="noopener" style="background:#C9A227;color:#142746;">📄 تحميل المقال كاملاً (PDF)</a></p>` : "";
+    return `<h1>${esc(a.title)}</h1><div class="meta">مقال توعوي · آخر تحديث ${esc(a.date || "")}</div>${pdf}${articleBody(a.body || "")}
+      <div class="notice"><strong>تنبيه توعوي:</strong> هذا المحتوى توعوي عام ولا يغني عن استشارة الطبيب. لا تبدأ علاجاً أو تغيّر دواءً بناءً على ما تقرأه هنا، وراجع طبيبك بشأن نتيجتك.</div>`;
+  }
+
+  async function loadPublicArticles() {
+    const snap = await getDocs(query(collection(db, "articles"), orderBy("order")));
+    if (snap.empty) return;
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.published !== false);
+
+    list.forEach(a => {
+      const old = document.getElementById("tpl-article-" + a.slug);
+      if (old) old.remove();
+      const tpl = document.createElement("template");
+      tpl.id = "tpl-article-" + a.slug;
+      tpl.innerHTML = articleInner(a);
+      document.body.appendChild(tpl);
+    });
+
+    $("articles-list").innerHTML = list.map(a => `
+      <a class="offer" href="#article-${a.slug}"><span class="tag">مقال</span><h3>${esc(a.title)}</h3><p>${esc(a.desc)}</p><div class="valid">اقرأ المقال ←</div></a>`).join("");
+
+    document.getElementById("tpl-blog").innerHTML = `<h1>المقالات الطبية التوعوية</h1>
+      <div class="meta">معلومات مبسطة لمساعدتك على فهم فحوصاتك. لا تغني عن استشارة الطبيب.</div>` +
+      list.map(a => `<a class="card" href="#article-${a.slug}"><h2>${esc(a.title)}</h2><p>${esc(a.desc)}</p></a>`).join("");
   }
 
   /* ================= Login ================= */
@@ -2062,11 +2127,13 @@
     document.querySelectorAll(".sec-offers").forEach(el => el.hidden = !can("offers"));
     document.querySelectorAll(".sec-info").forEach(el => el.hidden = !can("info"));
     document.querySelectorAll(".sec-faq").forEach(el => el.hidden = !can("faq"));
+    document.querySelectorAll(".sec-articles").forEach(el => el.hidden = !can("articles"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
     if (can("tests")) loadAdminTests();
     if (can("offers")) loadAdminOffers();
     if (can("info")) loadAdminInfo();
     if (can("faq")) loadAdminFaq();
+    if (can("articles")) loadAdminArticles();
     if (me.role === "owner") loadAdmins();
   });
 
@@ -2262,13 +2329,82 @@
     loadAdminFaq(); loadPublicFaqFromDb();
   });
 
+  /* ================= Articles (admin) ================= */
+  const today = () => new Date().toLocaleDateString("ar-SD", { year: "numeric", month: "long", day: "numeric" });
+
+  async function loadAdminArticles() {
+    const snap = await getDocs(query(collection(db, "articles"), orderBy("order")));
+    if (snap.empty) { $("admin-articles").innerHTML = '<p style="color:#5b6474;">لا توجد مقالات في قاعدة البيانات بعد. اضغط "نقل المقالات الحالية" لبدء القائمة.</p>'; return; }
+    $("admin-articles").innerHTML = snap.docs.map(d => {
+      const a = d.data();
+      const live = a.published !== false;
+      return `<div class="admin-row">
+        <div><strong>${esc(a.title)}</strong><div style="color:#5b6474;font-size:15px;">${live ? "منشور" : "مسودة"} · ${esc(a.desc)}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-atoggle="${d.id}" data-live="${live}" type="button">${live ? "إخفاء" : "نشر"}</button>
+          <button class="danger" data-adelart="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-atoggle]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "articles", b.dataset.atoggle), { published: b.dataset.live !== "true" });
+      loadAdminArticles(); loadPublicArticles();
+    }));
+    document.querySelectorAll("[data-adelart]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا المقال نهائياً؟")) return;
+      await deleteDoc(doc(db, "articles", b.dataset.adelart));
+      loadAdminArticles(); loadPublicArticles();
+    }));
+  }
+
+  $("article-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "articles"), {
+        slug: "a" + Date.now(), title: f.title.value.trim(), desc: f.desc.value.trim(),
+        body: f.body.value, pdf: f.pdf.value.trim(), published: f.published.value === "true",
+        date: today(), order: Date.now()
+      });
+      f.reset();
+      showMsg("article-msg", true, "تمت إضافة المقال.");
+      loadAdminArticles(); loadPublicArticles();
+    } catch (err) {
+      showMsg("article-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  /* Copy the articles that are currently built into the page into the database */
+  $("articles-seed-btn").addEventListener("click", async () => {
+    const btn = $("articles-seed-btn");
+    btn.disabled = true;
+    try {
+      const tpls = [...document.querySelectorAll('template[id^="tpl-article-"]')];
+      let i = 0;
+      for (const tpl of tpls) {
+        i++;
+        const slug = tpl.id.replace("tpl-article-", "");
+        const title = tpl.content.querySelector("h1")?.textContent.trim() || slug;
+        const desc = (tpl.content.querySelector("p")?.textContent.trim() || "").slice(0, 160);
+        await setDoc(doc(db, "articles", "seed-" + slug), {
+          slug, title, desc, html: tpl.innerHTML, published: true, date: today(), order: i
+        });
+      }
+      showMsg("article-msg", true, "تم نقل المقالات الحالية بنجاح.");
+    } catch (err) {
+      showMsg("article-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
+    }
+    btn.disabled = false;
+    loadAdminArticles(); loadPublicArticles();
+  });
+
   /* ================= Sub-admins (owner only) ================= */
   async function loadAdmins() {
     const snap = await getDocs(collection(db, "Admin"));
     const rows = snap.docs.map(d => {
       const a = d.data();
       const perms = a.role === "owner" ? "كل الصلاحيات"
-        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : ""]
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : ""]
             .filter(Boolean).join("، ") || "بدون صلاحيات";
       return `<div class="admin-row">
         <div><strong>${esc(a.email)}</strong>
@@ -2293,7 +2429,7 @@
     try {
       await setDoc(doc(db, "Admin", uid), {
         email: f.email.value.trim(), role: "editor",
-        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked }
+        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked, articles: f.p_articles.checked }
       });
       f.reset();
       showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
