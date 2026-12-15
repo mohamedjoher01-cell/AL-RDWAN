@@ -2289,7 +2289,11 @@
   /* ================= Tests ================= */
   async function loadAdminTests() {
     const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
-    if (snap.empty) { $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p>'; return; }
+    if (snap.empty) {
+      $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p><button id="empty-seed" class="btn btn-gold" type="button">نقل الفحوصات الأساسية الآن</button>';
+      document.getElementById("empty-seed").addEventListener("click", () => $("seed-btn").click());
+      return;
+    }
     $("admin-tests").innerHTML = snap.docs.map(d => {
       const t = d.data();
       return `<div class="admin-row">
