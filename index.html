@@ -1049,6 +1049,24 @@
       <p style="color:#5b6474;margin-top:8px;">التقييمات والتعليقات الجديدة تظهر هنا بانتظار المراجعة. لا يظهر أي منها للزوار قبل أن تقبله.</p>
       <div id="admin-reviews" style="margin-top:10px;"></div>
     </div>
+    <div class="card sec-messages" style="margin-bottom:24px;">
+      <h3>الرسائل والطلبات</h3>
+      <p style="color:#5b6474;margin-top:8px;">طلبات الحجز والاستفسارات والشكاوى التي تصل من الموقع.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+        <select id="msg-filter" style="width:auto;">
+          <option value="all">الكل</option>
+          <option value="booking">طلبات الحجز</option>
+          <option value="inquiry">الاستفسارات</option>
+          <option value="complaint">الشكاوى</option>
+        </select>
+        <select id="msg-status" style="width:auto;">
+          <option value="new">الجديدة فقط</option>
+          <option value="all">الكل</option>
+          <option value="done">تم التعامل معها</option>
+        </select>
+      </div>
+      <div id="admin-messages"></div>
+    </div>
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
@@ -1061,6 +1079,7 @@
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_faq"> الأسئلة الشائعة</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_articles"> المقالات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_reviews"> التقييمات والتعليقات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_messages"> الرسائل والطلبات</label>
         <button class="btn btn-navy" type="submit">حفظ المشرف</button>
       </form>
       <div id="admin-msg" class="msg"></div>
@@ -1674,22 +1693,14 @@
   }
 
   async function sendForm(form, subject, box) {
-    const text = fieldsText(form);
-    if (FORM_ENDPOINT) {
-      try {
-        const r = await fetch(FORM_ENDPOINT, {
-          method: "POST",
-          headers: { Accept: "application/json" },
-          body: new FormData(form)
-        });
-        if (r.ok) {
-          form.reset();
-          box.innerHTML = '<div class="sent">تم إرسال رسالتك بنجاح، شكراً لك.</div>';
-          return;
-        }
-      } catch (e) { /* ينتقل إلى الخطة البديلة */ }
+    const en = !!form.closest("#view-en");
+    try {
+      await window.saveMessage(form);
+      form.reset();
+      box.innerHTML = '<div class="sent">' + (en ? "Thank you, your message was sent." : "تم إرسال رسالتك بنجاح، شكراً لك.") + '</div>';
+    } catch (e) {
+      box.innerHTML = '<div class="msg" style="color:#b3261e;">' + (en ? "Could not send your message. Please try again or contact us on WhatsApp." : "تعذّر الإرسال، حاول مرة أخرى أو تواصل معنا عبر واتساب.") + '</div>';
     }
-    showFallback(box, subject, text);
   }
 
   document.getElementById("complaint-form").addEventListener("submit", e => {
@@ -1852,14 +1863,9 @@
   route();
   if (!keepHash) window.scrollTo({ top: 0, behavior: "instant" });
 
-  document.getElementById("en-contact-form").addEventListener("submit", async e => {
+  document.getElementById("en-contact-form").addEventListener("submit", e => {
     e.preventDefault();
-    const f = e.target, box = document.getElementById("en-result");
-    try {
-      const r = await fetch(FORM_ENDPOINT, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(f) });
-      if (r.ok) { f.reset(); box.textContent = "Thank you, your message was sent."; return; }
-    } catch (err) {}
-    box.textContent = "Could not send your message. Please call us or message us on WhatsApp.";
+    sendForm(e.target, "New inquiry - Radwan Lab", document.getElementById("en-result"));
   });
   /* ===== تأثير الظهور عند التمرير ===== */
   const revealTargets = document.querySelectorAll("section .section-title, .card, .service, .offer, .value, .info-item, .empty");
@@ -2141,6 +2147,22 @@
     }
   });
 
+  /* ----- Messages from the site (bookings, inquiries, complaints) ----- */
+  const MESSAGE_TYPE = { "booking-form": "booking", "inquiry-form": "inquiry", "complaint-form": "complaint", "en-contact-form": "inquiry" };
+  window.saveMessage = async form => {
+    const v = name => (form.elements[name] ? form.elements[name].value.trim() : "");
+    const data = {
+      type: MESSAGE_TYPE[form.id] || "inquiry",
+      lang: form.closest("#view-en") ? "en" : "ar",
+      name: v("name"), phone: v("phone"), message: v("message"),
+      status: "new", createdAt: Date.now()
+    };
+    if (form.elements["test"]) data.test = v("test");
+    if (form.elements["time"]) data.time = v("time");
+    if (form.elements["type"]) data.subtype = v("type");
+    await addDoc(collection(db, "messages"), data);
+  };
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2179,6 +2201,7 @@
     document.querySelectorAll(".sec-faq").forEach(el => el.hidden = !can("faq"));
     document.querySelectorAll(".sec-articles").forEach(el => el.hidden = !can("articles"));
     document.querySelectorAll(".sec-reviews").forEach(el => el.hidden = !can("reviews"));
+    document.querySelectorAll(".sec-messages").forEach(el => el.hidden = !can("messages"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
     if (can("tests")) loadAdminTests();
     if (can("offers")) loadAdminOffers();
@@ -2186,6 +2209,7 @@
     if (can("faq")) loadAdminFaq();
     if (can("articles")) loadAdminArticles();
     if (can("reviews")) loadAdminReviews();
+    if (can("messages")) loadAdminMessages();
     if (me.role === "owner") loadAdmins();
   });
 
@@ -2485,13 +2509,60 @@
     }));
   }
 
+  /* ================= Messages (admin) ================= */
+  const MSG_LABEL = { booking: "طلب حجز", inquiry: "استفسار", complaint: "شكوى" };
+  const COMPLAINT_LABEL = { "شكوى": "شكوى", "اقتراح": "اقتراح", "ملاحظة": "ملاحظة" };
+
+  async function loadAdminMessages() {
+    const snap = await getDocs(query(collection(db, "messages"), orderBy("createdAt", "desc")));
+    const type = $("msg-filter").value, status = $("msg-status").value;
+    const rows = snap.docs.filter(d => {
+      const m = d.data();
+      return (type === "all" || m.type === type) && (status === "all" || m.status === status);
+    });
+    if (!rows.length) { $("admin-messages").innerHTML = '<p style="color:#5b6474;">لا توجد رسائل تطابق الاختيار.</p>'; return; }
+    $("admin-messages").innerHTML = rows.map(d => {
+      const m = d.data();
+      const done = m.status === "done";
+      const when = m.createdAt ? new Date(m.createdAt).toLocaleString("ar-SD") : "";
+      const extra = m.type === "booking"
+        ? `<div><strong>الفحص:</strong> ${esc(m.test)}</div><div><strong>الوقت المفضل:</strong> ${esc(m.time)}</div>`
+        : m.type === "complaint" ? `<div><strong>النوع:</strong> ${esc(COMPLAINT_LABEL[m.subtype] || m.subtype)}</div>` : "";
+      return `<div class="admin-row" style="align-items:flex-start;">
+        <div style="flex:1;min-width:0;">
+          <strong>${esc(m.name)}</strong> <span style="color:#5b6474;">(${MSG_LABEL[m.type] || m.type}${m.lang === "en" ? " · English" : ""})</span>
+          <span style="margin-inline-start:8px;font-size:14px;color:${done ? "#5b6474" : "#b3261e"};">${done ? "تم التعامل معها" : "جديدة"}</span>
+          <div style="color:#5b6474;font-size:14px;">${esc(when)}</div>
+          <div style="margin-top:6px;"><strong>الهاتف:</strong> <a href="tel:${esc(m.phone)}" style="direction:ltr;display:inline-block;">${esc(m.phone)}</a></div>
+          ${extra}
+          <div style="margin-top:6px;white-space:pre-wrap;">${esc(m.message)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-mdone="${d.id}" data-done="${done}" type="button">${done ? "إعادة فتحها" : "تم التعامل"}</button>
+          <button class="danger" data-mdel="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-mdone]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "messages", b.dataset.mdone), { status: b.dataset.done === "true" ? "new" : "done" });
+      loadAdminMessages();
+    }));
+    document.querySelectorAll("[data-mdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذه الرسالة نهائياً؟")) return;
+      await deleteDoc(doc(db, "messages", b.dataset.mdel));
+      loadAdminMessages();
+    }));
+  }
+  $("msg-filter").addEventListener("change", loadAdminMessages);
+  $("msg-status").addEventListener("change", loadAdminMessages);
+
   /* ================= Sub-admins (owner only) ================= */
   async function loadAdmins() {
     const snap = await getDocs(collection(db, "Admin"));
     const rows = snap.docs.map(d => {
       const a = d.data();
       const perms = a.role === "owner" ? "كل الصلاحيات"
-        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : "", a.permissions?.reviews ? "التقييمات والتعليقات" : ""]
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : "", a.permissions?.reviews ? "التقييمات والتعليقات" : "", a.permissions?.messages ? "الرسائل والطلبات" : ""]
             .filter(Boolean).join("، ") || "بدون صلاحيات";
       return `<div class="admin-row">
         <div><strong>${esc(a.email)}</strong>
@@ -2516,7 +2587,7 @@
     try {
       await setDoc(doc(db, "Admin", uid), {
         email: f.email.value.trim(), role: "editor",
-        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked }
+        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked }
       });
       f.reset();
       showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
