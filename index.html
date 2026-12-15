@@ -787,7 +787,7 @@
         <h2>الأسئلة الشائعة</h2>
         <div class="bar"></div>
       </div>
-      <div class="card" style="max-width: 760px; margin: 0 auto;">
+      <div class="card" style="max-width: 760px; margin: 0 auto;"><div id="faq-list-ar">
         <h3>ما ساعات العمل؟</h3>
         <p>من الثامنة صباحاً حتى التاسعة والنصف مساءً.</p>
         <h3 style="margin-top: 20px;">كيف أستلم النتيجة؟</h3>
@@ -803,7 +803,7 @@
         <h3 style="margin-top: 20px;">هل نتيجة التحليل تكفي للتشخيص؟</h3>
         <p>نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.</p>
         <h3 style="margin-top: 20px;">هل بياناتي وتقييماتي محمية؟</h3>
-        <p>نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.</p>
+        <p>نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.</p></div>
       </div>
     </div>
   </section>
@@ -1015,6 +1015,20 @@
       </form>
       <div id="info-msg" class="msg"></div>
     </div>
+    <div class="card sec-faq" style="margin-bottom:24px;">
+      <h3>الأسئلة الشائعة</h3>
+      <p style="color:#5b6474;margin-top:8px;">تظهر الأسئلة في قسم الأسئلة الشائعة بالعربية والإنجليزية. يمكنك نقل الأسئلة الحالية إلى قاعدة البيانات ثم تعديلها بالحذف والإضافة.</p>
+      <button id="faq-seed-btn" class="btn btn-gold" type="button" style="margin-top:8px;">نقل الأسئلة الحالية</button>
+      <form id="faq-form" style="margin-top:14px;">
+        <input type="text" name="q_ar" placeholder="السؤال بالعربية" required>
+        <textarea name="a_ar" placeholder="الجواب بالعربية" rows="2" required></textarea>
+        <input type="text" name="q_en" placeholder="السؤال بالإنجليزية" required>
+        <textarea name="a_en" placeholder="الجواب بالإنجليزية" rows="2" required></textarea>
+        <button class="btn btn-navy" type="submit">إضافة السؤال</button>
+      </form>
+      <div id="faq-msg" class="msg"></div>
+      <div id="admin-faqs" style="margin-top:14px;"></div>
+    </div>
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
@@ -1024,6 +1038,7 @@
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_tests"> إدارة الفحوصات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_offers"> إدارة العروض</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_info"> معلومات المعمل</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_faq"> الأسئلة الشائعة</label>
         <button class="btn btn-navy" type="submit">حفظ المشرف</button>
       </form>
       <div id="admin-msg" class="msg"></div>
@@ -1172,7 +1187,7 @@
   <section id="en-faq">
     <div class="container">
       <div class="section-title"><h2>Frequently Asked Questions</h2><div class="bar"></div></div>
-      <div class="card" style="max-width: 760px; margin: 0 auto;">
+      <div class="card" style="max-width: 760px; margin: 0 auto;"><div id="faq-list-en">
         <h3>What are your working hours?</h3><p>Every day from 8:00 AM to 9:30 PM.</p>
 <h3 style="margin-top:20px;">How do I get my results?</h3><p>You can collect a printed copy from the lab, or receive a PDF via WhatsApp.</p>
 <h3 style="margin-top:20px;">Do I need an appointment?</h3><p>You can book through the form on this page, on WhatsApp, or by calling us.</p>
@@ -1180,7 +1195,7 @@
 <h3 style="margin-top:20px;">Can I book on WhatsApp?</h3><p>Yes, send your booking request on WhatsApp at +249 901 133 700.</p>
 <h3 style="margin-top:20px;">Do some tests require fasting?</h3><p>Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit.</p>
 <h3 style="margin-top:20px;">Is a test result enough for a diagnosis?</h3><p>A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed.</p>
-<h3 style="margin-top:20px;">Is my information and feedback protected?</h3><p>Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results.</p>
+<h3 style="margin-top:20px;">Is my information and feedback protected?</h3><p>Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results.</p></div>
       </div>
     </div>
   </section>
@@ -1995,6 +2010,20 @@
   loadPublicTests().catch(() => {});
   loadPublicOffers().catch(() => {});
   loadPublicContact().catch(() => {});
+  loadPublicFaq().catch(() => {});
+
+  /* ----- FAQ (visitors) ----- */
+  const FAQ_DEFAULTS = [{"q_ar": "ما ساعات العمل؟", "a_ar": "من الثامنة صباحاً حتى التاسعة والنصف مساءً.", "q_en": "What are your working hours?", "a_en": "Every day from 8:00 AM to 9:30 PM."}, {"q_ar": "كيف أستلم النتيجة؟", "a_ar": "يمكنك استلام النتيجة ورقياً من المعمل، أو عبر واتساب بصيغة PDF.", "q_en": "How do I get my results?", "a_en": "You can collect a printed copy from the lab, or receive a PDF via WhatsApp."}, {"q_ar": "هل أحتاج إلى حجز مسبق؟", "a_ar": "يمكنك الحجز من خلال نموذج الحجز في هذه الصفحة، أو بالاتصال بنا مباشرة.", "q_en": "Do I need an appointment?", "a_en": "You can book through the form on this page, on WhatsApp, or by calling us."}, {"q_ar": "هل تختلف تعليمات الفحوصات؟", "a_ar": "نعم، بعض الفحوصات تحتاج إلى تحضير خاص قبل الحضور، لذا يُنصح بالتواصل معنا للتأكد من التعليمات الخاصة بالفحص المطلوب.", "q_en": "Do some tests need preparation?", "a_en": "Yes. Some tests need special preparation, such as fasting. Please contact us to confirm the instructions for your test."}, {"q_ar": "هل يمكنني الحجز عبر واتساب؟", "a_ar": "نعم، أرسل طلب الحجز عبر واتساب على الرقم 0901133700 أو من نموذج الحجز في هذه الصفحة.", "q_en": "Can I book on WhatsApp?", "a_en": "Yes, send your booking request on WhatsApp at +249 901 133 700."}, {"q_ar": "هل تحتاج بعض الفحوصات إلى صيام؟", "a_ar": "نعم، مثل فحص السكر الصائم. تختلف التعليمات حسب الفحص، فاطلع على المقالات التوعوية أو تواصل معنا قبل الحضور.", "q_en": "Do some tests require fasting?", "a_en": "Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit."}, {"q_ar": "هل نتيجة التحليل تكفي للتشخيص؟", "a_ar": "نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.", "q_en": "Is a test result enough for a diagnosis?", "a_en": "A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed."}, {"q_ar": "هل بياناتي وتقييماتي محمية؟", "a_ar": "نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.", "q_en": "Is my information and feedback protected?", "a_en": "Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results."}];
+  function renderFaq(items) {
+    const h = (q, first) => `<h3${first ? "" : ' style="margin-top: 20px;"'}>${esc(q)}</h3>`;
+    $("faq-list-ar").innerHTML = items.map((f, i) => h(f.q_ar, i === 0) + `<p>${esc(f.a_ar)}</p>`).join("");
+    $("faq-list-en").innerHTML = items.map((f, i) => h(f.q_en, i === 0) + `<p>${esc(f.a_en)}</p>`).join("");
+  }
+  async function loadPublicFaq() {
+    const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
+    if (snap.empty) return;
+    renderFaq(snap.docs.map(d => d.data()));
+  }
 
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
@@ -2031,10 +2060,12 @@
     document.querySelectorAll(".sec-tests").forEach(el => el.hidden = !can("tests"));
     document.querySelectorAll(".sec-offers").forEach(el => el.hidden = !can("offers"));
     document.querySelectorAll(".sec-info").forEach(el => el.hidden = !can("info"));
+    document.querySelectorAll(".sec-faq").forEach(el => el.hidden = !can("faq"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
     if (can("tests")) loadAdminTests();
     if (can("offers")) loadAdminOffers();
     if (can("info")) loadAdminInfo();
+    if (can("faq")) loadAdminFaq();
     if (me.role === "owner") loadAdmins();
   });
 
@@ -2174,13 +2205,69 @@
     }
   });
 
+  /* ================= FAQ (admin) ================= */
+  async function loadAdminFaq() {
+    const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
+    if (snap.empty) { $("admin-faqs").innerHTML = '<p style="color:#5b6474;">لا توجد أسئلة في قاعدة البيانات بعد. اضغط "نقل الأسئلة الحالية" لبدء القائمة.</p>'; return; }
+    $("admin-faqs").innerHTML = snap.docs.map(d => {
+      const f = d.data();
+      return `<div class="admin-row">
+        <div><strong>${esc(f.q_ar)}</strong><div style="color:#5b6474;font-size:15px;">${esc(f.q_en)}</div></div>
+        <button class="danger" data-fdel="${d.id}" type="button">حذف</button>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-fdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا السؤال؟")) return;
+      await deleteDoc(doc(db, "faqs", b.dataset.fdel));
+      loadAdminFaq(); loadPublicFaqFromDb();
+    }));
+  }
+
+  async function loadPublicFaqFromDb() {
+    const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
+    renderFaq(snap.docs.map(d => d.data()));
+  }
+
+  $("faq-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "faqs"), {
+        q_ar: f.q_ar.value.trim(), a_ar: f.a_ar.value.trim(),
+        q_en: f.q_en.value.trim(), a_en: f.a_en.value.trim(), order: Date.now()
+      });
+      f.reset();
+      showMsg("faq-msg", true, "تمت إضافة السؤال.");
+      loadAdminFaq();
+    } catch (err) {
+      showMsg("faq-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  $("faq-seed-btn").addEventListener("click", async () => {
+    const btn = $("faq-seed-btn");
+    btn.disabled = true;
+    try {
+      let i = 0;
+      for (const item of FAQ_DEFAULTS) {
+        i++;
+        await setDoc(doc(db, "faqs", "seed-" + String(i).padStart(2, "0")), { ...item, order: i });
+      }
+      showMsg("faq-msg", true, "تم نقل الأسئلة الحالية بنجاح.");
+    } catch (err) {
+      showMsg("faq-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
+    }
+    btn.disabled = false;
+    loadAdminFaq(); loadPublicFaqFromDb();
+  });
+
   /* ================= Sub-admins (owner only) ================= */
   async function loadAdmins() {
     const snap = await getDocs(collection(db, "Admin"));
     const rows = snap.docs.map(d => {
       const a = d.data();
       const perms = a.role === "owner" ? "كل الصلاحيات"
-        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : ""]
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : ""]
             .filter(Boolean).join("، ") || "بدون صلاحيات";
       return `<div class="admin-row">
         <div><strong>${esc(a.email)}</strong>
@@ -2205,7 +2292,7 @@
     try {
       await setDoc(doc(db, "Admin", uid), {
         email: f.email.value.trim(), role: "editor",
-        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked }
+        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked }
       });
       f.reset();
       showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
