@@ -892,7 +892,7 @@
         <p style="color: rgba(255,255,255,.75);">نسعد بخدمتك واستفساراتك في أي وقت</p>
       </div>
       <div class="contact-grid">
-        <div>
+        <div id="contact-left-ar">
           <div class="info-item"><div class="ico">📞</div><div><strong>الهاتف</strong><a href="tel:0124891460">0124891460</a><br><a href="tel:0906686691">0906686691</a><br><a href="tel:0901133700">0901133700</a> <a href="https://wa.me/249901133700" target="_blank" rel="noopener" style="display:inline-block; margin-inline-start:8px; background:#25D366; color:#fff; padding:2px 12px; border-radius:999px; font-size:14px; font-weight:700; direction:rtl; unicode-bidi:normal;">💬 واتساب</a></div></div>
           <div class="info-item"><div class="ico">📍</div><div><strong>العنوان</strong><span>الجمهورية - القضارف</span></div></div>
           <div class="info-item"><div class="ico">🕒</div><div><strong>ساعات العمل</strong><span>من الثامنة صباحاً حتى التاسعة والنصف مساءً</span></div></div>
@@ -996,6 +996,25 @@
       <div id="admin-offers" style="margin-top:8px;"></div>
     </div>
 
+    <div class="card sec-info" style="margin-bottom:24px;">
+      <h3>معلومات المعمل</h3>
+      <p style="color:#5b6474;margin-top:8px;">تظهر هذه البيانات في قسم "اتصل بنا" بالعربية والإنجليزية.</p>
+      <form id="info-form" style="margin-top:12px;">
+        <input type="text" name="phone1" placeholder="الهاتف الأول" required>
+        <input type="text" name="phone2" placeholder="الهاتف الثاني">
+        <input type="text" name="phone3" placeholder="الهاتف الثالث">
+        <input type="text" name="whatsapp" placeholder="رقم واتساب بالصيغة الدولية (مثال: 249901133700)" required>
+        <input type="text" name="address_ar" placeholder="العنوان بالعربية" required>
+        <input type="text" name="address_en" placeholder="العنوان بالإنجليزية" required>
+        <input type="text" name="hours_ar" placeholder="ساعات العمل بالعربية" required>
+        <input type="text" name="hours_en" placeholder="ساعات العمل بالإنجليزية" required>
+        <input type="url" name="facebook" placeholder="رابط صفحة الفيسبوك" required>
+        <input type="text" name="lat" placeholder="خط العرض (مثال: 14.0641138)" required>
+        <input type="text" name="lng" placeholder="خط الطول (مثال: 35.3905557)" required>
+        <button class="btn btn-navy" type="submit">حفظ معلومات المعمل</button>
+      </form>
+      <div id="info-msg" class="msg"></div>
+    </div>
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
@@ -1004,6 +1023,7 @@
         <input type="email" name="email" placeholder="بريد المشرف" required>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_tests"> إدارة الفحوصات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_offers"> إدارة العروض</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_info"> معلومات المعمل</label>
         <button class="btn btn-navy" type="submit">حفظ المشرف</button>
       </form>
       <div id="admin-msg" class="msg"></div>
@@ -1169,7 +1189,7 @@
     <div class="container">
       <div class="section-title"><h2>Contact Us</h2><div class="bar"></div></div>
       <div class="contact-grid">
-        <div>
+        <div id="contact-left-en">
           <div class="info-item"><div class="ico">📞</div><div><strong>Phone</strong><a href="tel:0124891460">0124891460</a><br><a href="tel:0906686691">0906686691</a><br><a href="tel:0901133700">0901133700</a></div></div>
           <div class="info-item"><div class="ico">💬</div><div><strong>WhatsApp</strong><a href="https://wa.me/249901133700" target="_blank" rel="noopener">+249 901 133 700</a></div></div>
           <div class="info-item"><div class="ico">📍</div><div><strong>Address</strong><span>Al-Jumhuriya District, Al Qadarif, Sudan</span></div></div>
@@ -1923,8 +1943,58 @@
       </div>`).join("");
   }
 
+  /* ----- Contact info: defaults are the values already shown on the site ----- */
+  const CONTACT_DEFAULTS = {
+    phones: ["0124891460", "0906686691", "0901133700"],
+    whatsapp: "249901133700",
+    address_ar: "الجمهورية - القضارف",
+    address_en: "Al-Jumhuriya District, Al Qadarif, Sudan",
+    hours_ar: "من الثامنة صباحاً حتى التاسعة والنصف مساءً",
+    hours_en: "Daily, 8:00 AM to 9:30 PM",
+    facebook: "https://www.facebook.com/share/18t5n8daZc/",
+    lat: 14.0641138,
+    lng: 35.3905557
+  };
+
+  function renderContact(c) {
+    const phones = (c.phones || []).filter(Boolean);
+    const phonesHtml = phones.map(p => `<a href="tel:${esc(p)}">${esc(p)}</a>`).join("<br>");
+    const lat = Number(c.lat), lng = Number(c.lng);
+    const mapSrc = `https://www.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
+    const dirs = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    const wa = esc(String(c.whatsapp || "").replace(/\D/g, ""));
+    const waStyle = 'target="_blank" rel="noopener" style="display:inline-block; margin-inline-start:8px; background:#25D366; color:#fff; padding:2px 12px; border-radius:999px; font-size:14px; font-weight:700; direction:rtl; unicode-bidi:normal;"';
+
+    $("contact-left-ar").innerHTML = `
+          <div class="info-item"><div class="ico">📞</div><div><strong>الهاتف</strong>${phonesHtml} ${wa ? `<a href="https://wa.me/${wa}" ${waStyle}>💬 واتساب</a>` : ""}</div></div>
+          <div class="info-item"><div class="ico">📍</div><div><strong>العنوان</strong><span>${esc(c.address_ar)}</span></div></div>
+          <div class="info-item"><div class="ico">🕒</div><div><strong>ساعات العمل</strong><span>${esc(c.hours_ar)}</span></div></div>
+          <div class="info-item"><div class="ico">👍</div><div><strong>فيسبوك</strong><a href="${esc(c.facebook)}" target="_blank" rel="noopener">صفحتنا على فيسبوك</a></div></div>
+          <div style="margin-top:6px;">
+            <iframe src="${mapSrc}" title="موقع معمل الرضوان" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:260px;border:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.25);"></iframe>
+            <div style="text-align:center;margin-top:12px;"><a class="btn btn-gold" href="${dirs}" target="_blank" rel="noopener">📍 الاتجاهات إلى المعمل</a></div>
+          </div>`;
+
+    $("contact-left-en").innerHTML = `
+          <div class="info-item"><div class="ico">📞</div><div><strong>Phone</strong>${phonesHtml}</div></div>
+          ${wa ? `<div class="info-item"><div class="ico">💬</div><div><strong>WhatsApp</strong><a href="https://wa.me/${wa}" target="_blank" rel="noopener">+${wa}</a></div></div>` : ""}
+          <div class="info-item"><div class="ico">📍</div><div><strong>Address</strong><span>${esc(c.address_en)}</span></div></div>
+          <div class="info-item"><div class="ico">🕒</div><div><strong>Working hours</strong><span>${esc(c.hours_en)}</span></div></div>
+          <div class="info-item"><div class="ico">👍</div><div><strong>Facebook</strong><a href="${esc(c.facebook)}" target="_blank" rel="noopener">Visit our Facebook page</a></div></div>
+          <div style="margin-top:6px;">
+            <iframe src="${mapSrc}" title="Radwan Lab location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:260px;border:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.25);"></iframe>
+            <div style="text-align:center;margin-top:12px;"><a class="btn btn-gold" href="${dirs}" target="_blank" rel="noopener">📍 Get directions</a></div>
+          </div>`;
+  }
+
+  async function loadPublicContact() {
+    const snap = await getDoc(doc(db, "settings", "contact"));
+    if (snap.exists()) renderContact(snap.data());
+  }
+
   loadPublicTests().catch(() => {});
   loadPublicOffers().catch(() => {});
+  loadPublicContact().catch(() => {});
 
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
@@ -1939,7 +2009,7 @@
   $("logout-btn").addEventListener("click", () => signOut(auth));
 
   /* ================= Permissions ================= */
-  let me = null; // data of the signed-in admin: { role, email, permissions }
+  let me = null;
   const can = section => !!me && (me.role === "owner" || (me.permissions && me.permissions[section] === true));
 
   onAuthStateChanged(auth, async user => {
@@ -1960,9 +2030,11 @@
     $("admin-panel").hidden = false;
     document.querySelectorAll(".sec-tests").forEach(el => el.hidden = !can("tests"));
     document.querySelectorAll(".sec-offers").forEach(el => el.hidden = !can("offers"));
+    document.querySelectorAll(".sec-info").forEach(el => el.hidden = !can("info"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
     if (can("tests")) loadAdminTests();
     if (can("offers")) loadAdminOffers();
+    if (can("info")) loadAdminInfo();
     if (me.role === "owner") loadAdmins();
   });
 
@@ -2064,13 +2136,52 @@
     }
   });
 
+  /* ================= Contact info ================= */
+  async function loadAdminInfo() {
+    const snap = await getDoc(doc(db, "settings", "contact"));
+    const c = snap.exists() ? snap.data() : CONTACT_DEFAULTS;
+    const f = $("info-form");
+    f.phone1.value = c.phones?.[0] ?? "";
+    f.phone2.value = c.phones?.[1] ?? "";
+    f.phone3.value = c.phones?.[2] ?? "";
+    f.whatsapp.value = c.whatsapp ?? "";
+    f.address_ar.value = c.address_ar ?? "";
+    f.address_en.value = c.address_en ?? "";
+    f.hours_ar.value = c.hours_ar ?? "";
+    f.hours_en.value = c.hours_en ?? "";
+    f.facebook.value = c.facebook ?? "";
+    f.lat.value = c.lat ?? "";
+    f.lng.value = c.lng ?? "";
+  }
+
+  $("info-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const lat = Number(f.lat.value.trim()), lng = Number(f.lng.value.trim());
+    if (Number.isNaN(lat) || Number.isNaN(lng)) { showMsg("info-msg", false, "الإحداثيات يجب أن تكون أرقاماً."); return; }
+    try {
+      await setDoc(doc(db, "settings", "contact"), {
+        phones: [f.phone1.value, f.phone2.value, f.phone3.value].map(s => s.trim()).filter(Boolean),
+        whatsapp: f.whatsapp.value.replace(/\D/g, ""),
+        address_ar: f.address_ar.value.trim(), address_en: f.address_en.value.trim(),
+        hours_ar: f.hours_ar.value.trim(), hours_en: f.hours_en.value.trim(),
+        facebook: f.facebook.value.trim(), lat, lng
+      });
+      showMsg("info-msg", true, "تم حفظ معلومات المعمل. تظهر التغييرات للزوار فوراً عند تحديث الصفحة.");
+      loadPublicContact();
+    } catch (err) {
+      showMsg("info-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
   /* ================= Sub-admins (owner only) ================= */
   async function loadAdmins() {
     const snap = await getDocs(collection(db, "Admin"));
     const rows = snap.docs.map(d => {
       const a = d.data();
       const perms = a.role === "owner" ? "كل الصلاحيات"
-        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : ""].filter(Boolean).join("، ") || "بدون صلاحيات";
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : ""]
+            .filter(Boolean).join("، ") || "بدون صلاحيات";
       return `<div class="admin-row">
         <div><strong>${esc(a.email)}</strong>
           <div style="color:#5b6474;font-size:15px;">${a.role === "owner" ? "المشرف الأساسي" : "مشرف فرعي"} · ${perms}</div>
@@ -2094,7 +2205,7 @@
     try {
       await setDoc(doc(db, "Admin", uid), {
         email: f.email.value.trim(), role: "editor",
-        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked }
+        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked }
       });
       f.reset();
       showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
