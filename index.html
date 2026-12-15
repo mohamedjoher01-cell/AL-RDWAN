@@ -1765,16 +1765,6 @@
   document.getElementById("booking-form").addEventListener("submit", e => {
     e.preventDefault();
     sendForm(e.target, "حجز موعد جديد - معمل الرضوان", document.getElementById("booking-result"));
-    const fd = new FormData(e.target);
-    const msg = [
-      "طلب حجز موعد جديد - معمل الرضوان",
-      "الاسم: " + fd.get("name"),
-      "الهاتف: " + fd.get("phone"),
-      "الفحص: " + fd.get("test"),
-      
-      "الوقت المفضل: " + (fd.get("time") || "غير محدد")
-    ].join("\n");
-    window.open("https://wa.me/249901133700?text=" + encodeURIComponent(msg), "_blank", "noopener");
   });
   /* ===== التوجيه داخل الملف الواحد (عربي / إنجليزي / مقالات) ===== */
   const HOME_TITLE = document.title;
