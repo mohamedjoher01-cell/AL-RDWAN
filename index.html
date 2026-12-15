@@ -587,6 +587,13 @@
   #en-review-form input[type="checkbox"] { width: auto; }
 
   .test-code { color: inherit; opacity: .8; font-size: .85em; font-weight: 700; margin-inline-start: 6px; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+  #view-admin input, #view-admin select, #view-admin textarea {
+    background:#fff !important; color:#1d2433 !important; border:1px solid #8a93a3 !important;
+    padding:12px; border-radius:10px; font-family:inherit; font-size:16px; width:100%; margin-bottom:10px;
+  }
+  #view-admin .admin-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid #e3e6ec; flex-wrap:wrap; }
+  #view-admin .danger { background:#b3261e; color:#fff; border:0; padding:8px 16px; border-radius:10px; cursor:pointer; font-family:inherit; }
+  #view-admin .msg { margin-top:12px; color:#b3261e; font-weight:700; }
 </style>
 </head>
 <body>
@@ -931,6 +938,49 @@
 
 
 
+<div id="view-admin" hidden>
+<header><div class="wrap" style="display:flex;justify-content:space-between;align-items:center;max-width:1000px;margin:0 auto;padding:14px 20px;"><a href="#" style="color:#fff;text-decoration:none;font-weight:700;">← الموقع</a><span style="color:#C9A227;font-weight:700;">لوحة الإدارة</span></div></header>
+<main><div style="max-width:1000px;margin:0 auto;padding:30px 20px;">
+  <div id="admin-login" class="card" style="max-width:420px;margin:0 auto;">
+    <h2>تسجيل دخول المشرف</h2>
+    <form id="login-form" style="margin-top:14px;">
+      <input type="email" id="a-email" placeholder="البريد الإلكتروني" required>
+      <input type="password" id="a-pass" placeholder="كلمة المرور" required>
+      <button class="btn btn-navy" type="submit">دخول</button>
+    </form>
+    <div id="login-msg" class="msg"></div>
+  </div>
+
+  <div id="admin-panel" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+      <h2 style="color:#1F3864;">إدارة الفحوصات</h2>
+      <button id="logout-btn" class="btn btn-navy" type="button">تسجيل الخروج</button>
+    </div>
+    <div id="seed-box" class="card" hidden style="margin-bottom:20px;">
+      <p>قاعدة البيانات فارغة. يمكنك نقل الفحوصات الحالية إليها بضغطة واحدة.</p>
+      <button id="seed-btn" class="btn btn-gold" type="button">نقل الفحوصات الحالية</button>
+    </div>
+    <div class="card" style="margin-bottom:24px;">
+      <h3>إضافة فحص جديد</h3>
+      <form id="test-form" style="margin-top:12px;">
+        <input type="text" name="name" placeholder="اسم الفحص بالعربية" required>
+        <input type="text" name="code" placeholder="الاختصار (مثال: CBC)" required>
+        <input type="text" name="price" placeholder="السعر (مثال: 10,000 جنيه)" required>
+        <input type="text" name="icon" placeholder="أيقونة (إيموجي)" value="🧪" required>
+        <textarea name="desc" placeholder="وصف مختصر للفحص" rows="3" required></textarea>
+        <select name="available"><option value="true">متوفر</option><option value="false">غير متوفر حالياً</option></select>
+        <button class="btn btn-navy" type="submit">إضافة الفحص</button>
+      </form>
+      <div id="test-msg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h3>الفحوصات الحالية</h3>
+      <div id="admin-tests" style="margin-top:8px;"></div>
+    </div>
+  </div>
+</div></main>
+<footer style="background:#142746;color:rgba(255,255,255,.75);text-align:center;padding:16px;font-size:14px;">لوحة إدارة معمل الرضوان</footer>
+</div>
 <div id="view-en" hidden>
 
 <header>
@@ -1623,6 +1673,7 @@
     document.getElementById("view-home").hidden = name !== "home";
     document.getElementById("view-en").hidden = name !== "en";
     document.getElementById("view-sub").hidden = name !== "sub";
+    document.getElementById("view-admin").hidden = name !== "admin";
   }
   function setLang(lang) {
     document.documentElement.lang = lang;
@@ -1643,6 +1694,7 @@
     document.getElementById("en-menu").classList.remove("open");
     toggleDrawer(false);
     const h = decodeURIComponent(location.hash.slice(1));
+    if (h === "admin") { showView("admin"); setLang("ar"); document.title = "لوحة الإدارة | معمل الرضوان"; window.scrollTo(0, 0); return; }
     const isEnArticle = h.startsWith("en-article-") || h === "en-blog" || h === "en-privacy";
     const isArArticle = h.startsWith("article-") || h === "blog" || h === "privacy";
     if (isEnArticle || isArArticle) {
@@ -1788,6 +1840,130 @@
   });
   const totop = document.getElementById("totop");
   window.addEventListener("scroll", () => totop.classList.toggle("show", window.scrollY > 500), { passive: true });
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
+    authDomain: "al--rdwan.firebaseapp.com",
+    projectId: "al--rdwan",
+    storageBucket: "al--rdwan.firebasestorage.app",
+    messagingSenderId: "152967336180",
+    appId: "1:152967336180:web:6e3a4834a584700ddb0ea1"
+  };
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---- Visitors: load the test list from the database (falls back to the built-in list) ---- */
+  async function loadPublicTests() {
+    const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
+    if (snap.empty) return;
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    TESTS.length = 0;
+    list.forEach(t => TESTS.push(t));
+    renderServices();
+  }
+  loadPublicTests().catch(() => {});
+
+  /* ---- Admin: login and checks ---- */
+  async function isAdmin(user) {
+    const snap = await getDoc(doc(db, "Admin", user.uid));
+    return snap.exists();
+  }
+
+  $("login-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("login-msg").textContent = "";
+    try {
+      await signInWithEmailAndPassword(auth, $("a-email").value.trim(), $("a-pass").value);
+    } catch (err) {
+      $("login-msg").textContent = "البريد أو كلمة المرور غير صحيحة.";
+    }
+  });
+
+  $("logout-btn").addEventListener("click", () => signOut(auth));
+
+  onAuthStateChanged(auth, async user => {
+    if (!user) {
+      $("admin-login").hidden = false;
+      $("admin-panel").hidden = true;
+      return;
+    }
+    if (!(await isAdmin(user))) {
+      $("login-msg").textContent = "هذا الحساب ليس لديه صلاحية المشرف.";
+      await signOut(auth);
+      return;
+    }
+    $("admin-login").hidden = true;
+    $("admin-panel").hidden = false;
+    loadAdminTests();
+  });
+
+  /* ---- Admin: list, add, delete tests ---- */
+  async function loadAdminTests() {
+    const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
+    $("seed-box").hidden = !snap.empty;
+    if (snap.empty) { $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p>'; return; }
+    $("admin-tests").innerHTML = snap.docs.map(d => {
+      const t = d.data();
+      return `<div class="admin-row">
+        <div><strong>${esc(t.icon)} ${esc(t.name)}</strong> <span style="color:#5b6474;">(${esc(t.code)})</span><div style="color:#5b6474;font-size:15px;">${esc(t.price)} · ${t.available ? "متوفر" : "غير متوفر"}</div></div>
+        <button class="danger" data-del="${d.id}" type="button">حذف</button>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا الفحص؟")) return;
+      await deleteDoc(doc(db, "tests", b.dataset.del));
+      loadAdminTests();
+    }));
+  }
+
+  $("test-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    $("test-msg").textContent = "";
+    try {
+      await addDoc(collection(db, "tests"), {
+        name: f.name.value.trim(),
+        code: f.code.value.trim().toUpperCase(),
+        price: f.price.value.trim(),
+        icon: f.icon.value.trim(),
+        desc: f.desc.value.trim(),
+        available: f.available.value === "true",
+        time: "يُحدد لاحقاً",
+        order: Date.now()
+      });
+      f.reset();
+      f.icon.value = "🧪";
+      $("test-msg").style.color = "#1F3864";
+      $("test-msg").textContent = "تمت إضافة الفحص.";
+      loadAdminTests();
+    } catch (err) {
+      $("test-msg").style.color = "#b3261e";
+      $("test-msg").textContent = "تعذّر الحفظ. تأكد من صلاحياتك.";
+    }
+  });
+
+  /* ---- Admin: copy the current built-in list into the database (only when empty) ---- */
+  $("seed-btn").addEventListener("click", async () => {
+    $("seed-btn").disabled = true;
+    let i = 0;
+    for (const t of TESTS) {
+      await addDoc(collection(db, "tests"), {
+        name: t.name, code: t.code ?? "", price: t.price, icon: t.icon,
+        desc: t.desc, available: t.available !== false, time: t.time ?? "يُحدد لاحقاً", order: ++i
+      });
+    }
+    loadAdminTests();
+  });
 </script>
 </body>
 </html>
