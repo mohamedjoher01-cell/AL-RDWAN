@@ -1036,7 +1036,10 @@
       <form id="article-form" style="margin-top:14px;">
         <input type="text" name="title" placeholder="عنوان المقال" required>
         <input type="text" name="desc" placeholder="وصف قصير يظهر في البطاقة" required>
-        <textarea name="body" placeholder="نص المقال" rows="10" required></textarea>
+        <textarea name="body" placeholder="نص المقال بالعربية" rows="10" required></textarea>
+        <input type="text" name="title_en" placeholder="Article title in English (اختياري)">
+        <input type="text" name="desc_en" placeholder="Short description in English (اختياري)">
+        <textarea name="body_en" placeholder="Article text in English (اختياري). Same rules: blank line between paragraphs, ## for headings, - for lists" rows="8"></textarea>
         <input type="url" name="pdf" placeholder="رابط ملف PDF للتحميل (اختياري)">
         <select name="published"><option value="true">منشور</option><option value="false">مسودة (مخفي)</option></select>
         <button class="btn btn-navy" type="submit">إضافة المقال</button>
@@ -1162,7 +1165,7 @@
   <section id="en-articles" class="alt">
     <div class="container">
       <div class="section-title"><h2>Health Awareness Articles</h2><div class="bar"></div><p>Simple medical information. Articles do not replace a doctor's advice</p></div>
-      <div class="offers">
+      <div class="offers" id="en-articles-list">
         <a class="offer" href="#en-article-blood-sugar-test"><span class="tag">Article</span><h3>Blood Sugar Tests: Types and How to Prepare</h3><p>A simple guide to the main blood sugar tests, why they are ordered, and how to prepare for them.</p><div class="valid">Read article →</div></a>
         <a class="offer" href="#en-article-cbc-test"><span class="tag">Article</span><h3>Complete Blood Count (CBC): What Does It Tell Us?</h3><p>The parts of the blood measured by a complete blood count, why it is ordered, and how to understand the result in general terms.</p><div class="valid">Read article →</div></a>
         <a class="offer" href="#en-article-prepare-for-lab-test"><span class="tag">Article</span><h3>Your Guide to Preparing for Lab Tests</h3><p>Simple steps before a lab test that help you get an accurate and reliable result.</p><div class="valid">Read article →</div></a>
@@ -2022,7 +2025,13 @@
 
   async function loadPublicContact() {
     const snap = await getDoc(doc(db, "settings", "contact"));
-    if (snap.exists()) renderContact(snap.data());
+    if (snap.exists()) {
+      const c = snap.data();
+      renderContact(c);
+      updateStructuredData(null, c);
+      const waNum = String(c.whatsapp || "").replace(/\D/g, "");
+      if (waNum) document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a => { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + waNum); });
+    }
   }
 
   loadPublicTests().catch(() => {});
@@ -2034,6 +2043,26 @@
 
   /* ----- FAQ (visitors) ----- */
   const FAQ_DEFAULTS = [{"q_ar": "ما ساعات العمل؟", "a_ar": "من الثامنة صباحاً حتى التاسعة والنصف مساءً.", "q_en": "What are your working hours?", "a_en": "Every day from 8:00 AM to 9:30 PM."}, {"q_ar": "كيف أستلم النتيجة؟", "a_ar": "يمكنك استلام النتيجة ورقياً من المعمل، أو عبر واتساب بصيغة PDF.", "q_en": "How do I get my results?", "a_en": "You can collect a printed copy from the lab, or receive a PDF via WhatsApp."}, {"q_ar": "هل أحتاج إلى حجز مسبق؟", "a_ar": "يمكنك الحجز من خلال نموذج الحجز في هذه الصفحة، أو بالاتصال بنا مباشرة.", "q_en": "Do I need an appointment?", "a_en": "You can book through the form on this page, on WhatsApp, or by calling us."}, {"q_ar": "هل تختلف تعليمات الفحوصات؟", "a_ar": "نعم، بعض الفحوصات تحتاج إلى تحضير خاص قبل الحضور، لذا يُنصح بالتواصل معنا للتأكد من التعليمات الخاصة بالفحص المطلوب.", "q_en": "Do some tests need preparation?", "a_en": "Yes. Some tests need special preparation, such as fasting. Please contact us to confirm the instructions for your test."}, {"q_ar": "هل يمكنني الحجز عبر واتساب؟", "a_ar": "نعم، أرسل طلب الحجز عبر واتساب على الرقم 0901133700 أو من نموذج الحجز في هذه الصفحة.", "q_en": "Can I book on WhatsApp?", "a_en": "Yes, send your booking request on WhatsApp at +249 901 133 700."}, {"q_ar": "هل تحتاج بعض الفحوصات إلى صيام؟", "a_ar": "نعم، مثل فحص السكر الصائم. تختلف التعليمات حسب الفحص، فاطلع على المقالات التوعوية أو تواصل معنا قبل الحضور.", "q_en": "Do some tests require fasting?", "a_en": "Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit."}, {"q_ar": "هل نتيجة التحليل تكفي للتشخيص؟", "a_ar": "نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.", "q_en": "Is a test result enough for a diagnosis?", "a_en": "A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed."}, {"q_ar": "هل بياناتي وتقييماتي محمية؟", "a_ar": "نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.", "q_en": "Is my information and feedback protected?", "a_en": "Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results."}];
+  /* Keeps the search-engine data in the page in line with the database */
+  function updateStructuredData(faqs, contact) {
+    const s = document.querySelector('script[type="application/ld+json"]');
+    if (!s) return;
+    let data;
+    try { data = JSON.parse(s.textContent); } catch (e) { return; }
+    const graph = data["@graph"] || [];
+    const biz = graph.find(g => g["@type"] === "MedicalBusiness");
+    const faq = graph.find(g => g["@type"] === "FAQPage");
+    if (faqs && faq) {
+      faq.mainEntity = faqs.map(f => ({ "@type": "Question", name: f.q_ar, acceptedAnswer: { "@type": "Answer", text: f.a_ar } }));
+    }
+    if (contact && biz) {
+      biz.telephone = (contact.phones || []).map(p => "+249" + String(p).replace(/^0/, ""));
+      biz.address = { "@type": "PostalAddress", streetAddress: contact.address_ar, addressCountry: "SD" };
+      biz.geo = { "@type": "GeoCoordinates", latitude: Number(contact.lat), longitude: Number(contact.lng) };
+    }
+    s.textContent = JSON.stringify(data, null, 2);
+  }
+
   function renderFaq(items) {
     const h = (q, first) => `<h3${first ? "" : ' style="margin-top: 20px;"'}>${esc(q)}</h3>`;
     $("faq-list-ar").innerHTML = items.map((f, i) => h(f.q_ar, i === 0) + `<p>${esc(f.a_ar)}</p>`).join("");
@@ -2042,7 +2071,9 @@
   async function loadPublicFaq() {
     const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
     if (snap.empty) return;
-    renderFaq(snap.docs.map(d => d.data()));
+    const items = snap.docs.map(d => d.data());
+    renderFaq(items);
+    updateStructuredData(items, null);
   }
 
   /* ----- Articles (visitors) ----- */
@@ -2071,6 +2102,12 @@
       <div class="notice"><strong>تنبيه توعوي:</strong> هذا المحتوى توعوي عام ولا يغني عن استشارة الطبيب. لا تبدأ علاجاً أو تغيّر دواءً بناءً على ما تقرأه هنا، وراجع طبيبك بشأن نتيجتك.</div>`;
   }
 
+  function articleInnerEn(a) {
+    const pdf = a.pdf ? `<p><a class="cta" href="${esc(a.pdf)}" target="_blank" rel="noopener" style="background:#C9A227;color:#142746;">📄 Download the full article (PDF)</a></p>` : "";
+    return `<h1>${esc(a.title_en)}</h1><div class="meta">Health awareness article · Updated ${esc(a.date || "")}</div>${pdf}${articleBody(a.body_en || "")}
+      <div class="notice"><strong>Note:</strong> This content is for general awareness only and does not replace a doctor's advice. Do not start or change any treatment based on what you read here, and discuss your result with your doctor.</div>`;
+  }
+
   async function loadPublicArticles() {
     const snap = await getDocs(query(collection(db, "articles"), orderBy("order")));
     if (snap.empty) return;
@@ -2084,6 +2121,23 @@
       tpl.innerHTML = articleInner(a);
       document.body.appendChild(tpl);
     });
+
+    const enList = list.filter(a => a.title_en || a.html_en);
+    enList.forEach(a => {
+      const old = document.getElementById("tpl-en-article-" + a.slug);
+      if (old) old.remove();
+      const tpl = document.createElement("template");
+      tpl.id = "tpl-en-article-" + a.slug;
+      tpl.innerHTML = a.html_en || articleInnerEn(a);
+      document.body.appendChild(tpl);
+    });
+    if (enList.length) {
+      $("en-articles-list").innerHTML = enList.map(a => `
+      <a class="offer" href="#en-article-${a.slug}"><span class="tag">Article</span><h3>${esc(a.title_en || a.title)}</h3><p>${esc(a.desc_en || a.desc)}</p><div class="valid">Read article →</div></a>`).join("");
+      document.getElementById("tpl-en-blog").innerHTML = `<h1>Health Awareness Articles</h1>
+      <div class="meta">Simple medical information. Articles do not replace a doctor's advice.</div>` +
+      enList.map(a => `<a class="card" href="#en-article-${a.slug}"><h2>${esc(a.title_en || a.title)}</h2><p>${esc(a.desc_en || a.desc)}</p></a>`).join("");
+    }
 
     $("articles-list").innerHTML = list.map(a => `
       <a class="offer" href="#article-${a.slug}"><span class="tag">مقال</span><h3>${esc(a.title)}</h3><p>${esc(a.desc)}</p><div class="valid">اقرأ المقال ←</div></a>`).join("");
@@ -2440,6 +2494,7 @@
       await addDoc(collection(db, "articles"), {
         slug: "a" + Date.now(), title: f.title.value.trim(), desc: f.desc.value.trim(),
         body: f.body.value, pdf: f.pdf.value.trim(), published: f.published.value === "true",
+        title_en: f.title_en.value.trim(), desc_en: f.desc_en.value.trim(), body_en: f.body_en.value,
         date: today(), order: Date.now()
       });
       f.reset();
@@ -2466,7 +2521,13 @@
           slug, title, desc, html: tpl.innerHTML, published: true, date: today(), order: i
         });
       }
-      showMsg("article-msg", true, "تم نقل المقالات الحالية بنجاح.");
+      for (const tpl of [...document.querySelectorAll('template[id^="tpl-en-article-"]')]) {
+        const slug = tpl.id.replace("tpl-en-article-", "");
+        const title = tpl.content.querySelector("h1")?.textContent.trim() || slug;
+        const desc = (tpl.content.querySelector("p")?.textContent.trim() || "").slice(0, 160);
+        await setDoc(doc(db, "articles", "seed-" + slug), { title_en: title, desc_en: desc, html_en: tpl.innerHTML }, { merge: true });
+      }
+      showMsg("article-msg", true, "تم نقل المقالات الحالية بنجاح، بالعربية والإنجليزية.");
     } catch (err) {
       showMsg("article-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
     }
