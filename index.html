@@ -975,7 +975,8 @@
         <input type="text" name="icon" placeholder="أيقونة (إيموجي)" value="🧪" required>
         <textarea name="desc" placeholder="وصف مختصر للفحص" rows="3" required></textarea>
         <select name="available"><option value="true">متوفر</option><option value="false">غير متوفر حالياً</option></select>
-        <button class="btn btn-navy" type="submit">إضافة الفحص</button>
+        <button id="test-submit" class="btn btn-navy" type="submit">إضافة الفحص</button>
+        <button id="test-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
       <div id="test-msg" class="msg"></div>
     </div>
@@ -2299,12 +2300,24 @@
       return `<div class="admin-row">
         <div><strong>${esc(t.icon)} ${esc(t.name)}</strong> <span style="color:#5b6474;">(${esc(t.code)})</span><div style="color:#5b6474;font-size:15px;">${esc(t.price)} · ${t.available ? "متوفر" : "غير متوفر"}</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-tedit="${d.id}" type="button">تعديل</button>
           <button class="btn btn-navy" data-tprice="${d.id}" data-current="${esc(t.price)}" type="button">تعديل السعر</button>
           <button class="btn btn-navy" data-tavail="${d.id}" data-available="${t.available ? "true" : "false"}" type="button">${t.available ? "جعله غير متوفر" : "جعله متوفر"}</button>
           <button class="danger" data-del="${d.id}" type="button">حذف</button>
         </div>
       </div>`;
     }).join("");
+    document.querySelectorAll("[data-tedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "tests", b.dataset.tedit));
+      const t = snap.data();
+      const f = $("test-form");
+      f.name.value = t.name ?? ""; f.code.value = t.code ?? ""; f.price.value = t.price ?? "";
+      f.icon.value = t.icon ?? "🧪"; f.desc.value = t.desc ?? ""; f.available.value = String(t.available !== false);
+      editingTestId = b.dataset.tedit;
+      $("test-submit").textContent = "حفظ التعديل";
+      $("test-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
     document.querySelectorAll("[data-tprice]").forEach(b => b.addEventListener("click", async () => {
       const value = prompt("السعر الجديد للفحص (مثال: 12,000 جنيه)", b.dataset.current);
       if (value === null || !value.trim()) return;
@@ -2322,17 +2335,33 @@
     }));
   }
 
+  let editingTestId = null;
+  function resetTestForm() {
+    const f = $("test-form");
+    f.reset();
+    f.icon.value = "🧪";
+    editingTestId = null;
+    $("test-submit").textContent = "إضافة الفحص";
+    $("test-cancel").hidden = true;
+  }
+  $("test-cancel").addEventListener("click", resetTestForm);
+
   $("test-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
+    const data = {
+      name: f.name.value.trim(), code: f.code.value.trim().toUpperCase(), price: f.price.value.trim(),
+      icon: f.icon.value.trim(), desc: f.desc.value.trim(), available: f.available.value === "true"
+    };
     try {
-      await addDoc(collection(db, "tests"), {
-        name: f.name.value.trim(), code: f.code.value.trim().toUpperCase(), price: f.price.value.trim(),
-        icon: f.icon.value.trim(), desc: f.desc.value.trim(), available: f.available.value === "true",
-        time: "يُحدد لاحقاً", order: Date.now()
-      });
-      f.reset(); f.icon.value = "🧪";
-      showMsg("test-msg", true, "تمت إضافة الفحص.");
+      if (editingTestId) {
+        await updateDoc(doc(db, "tests", editingTestId), data);
+        showMsg("test-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "tests"), { ...data, time: "يُحدد لاحقاً", order: Date.now() });
+        showMsg("test-msg", true, "تمت إضافة الفحص.");
+      }
+      resetTestForm();
       loadAdminTests();
     } catch (err) {
       showMsg("test-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
