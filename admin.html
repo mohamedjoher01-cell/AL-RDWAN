@@ -994,7 +994,8 @@
         <textarea name="desc" placeholder="تفاصيل العرض" rows="3" required></textarea>
         <input type="text" name="valid" placeholder="مدة العرض (مثال: حتى 31 ديسمبر 2026)">
         <select name="active"><option value="true">ظاهر في الموقع</option><option value="false">مخفي</option></select>
-        <button class="btn btn-navy" type="submit">إضافة العرض</button>
+        <button id="offer-submit" class="btn btn-navy" type="submit">إضافة العرض</button>
+        <button id="offer-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
       <div id="offer-msg" class="msg"></div>
     </div>
@@ -2400,11 +2401,23 @@
         <div><strong>${esc(o.title)}</strong> <span style="color:#5b6474;">(${TYPE_LABEL[o.type] || "عرض"})</span>
           <div style="color:#5b6474;font-size:15px;">${visible ? "ظاهر" : "مخفي"}${o.valid ? " · " + esc(o.valid) : ""}</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-oedit="${d.id}" type="button">تعديل</button>
           <button class="btn btn-navy" data-toggle="${d.id}" data-visible="${visible}" type="button">${visible ? "إخفاء" : "إظهار"}</button>
           <button class="danger" data-odel="${d.id}" type="button">حذف</button>
         </div>
       </div>`;
     }).join("");
+    document.querySelectorAll("[data-oedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "offers", b.dataset.oedit));
+      const o = snap.data();
+      const f = $("offer-form");
+      f.type.value = o.type ?? "offer"; f.title.value = o.title ?? ""; f.desc.value = o.desc ?? "";
+      f.valid.value = o.valid ?? ""; f.active.value = String(o.active !== false);
+      editingOfferId = b.dataset.oedit;
+      $("offer-submit").textContent = "حفظ التعديل";
+      $("offer-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
     document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
       await updateDoc(doc(db, "offers", b.dataset.toggle), { active: b.dataset.visible !== "true" });
       loadAdminOffers(); loadPublicOffers();
@@ -2416,16 +2429,31 @@
     }));
   }
 
+  let editingOfferId = null;
+  function resetOfferForm() {
+    $("offer-form").reset();
+    editingOfferId = null;
+    $("offer-submit").textContent = "إضافة العرض";
+    $("offer-cancel").hidden = true;
+  }
+  $("offer-cancel").addEventListener("click", resetOfferForm);
+
   $("offer-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
+    const data = {
+      type: f.type.value, title: f.title.value.trim(), desc: f.desc.value.trim(),
+      valid: f.valid.value.trim(), active: f.active.value === "true"
+    };
     try {
-      await addDoc(collection(db, "offers"), {
-        type: f.type.value, title: f.title.value.trim(), desc: f.desc.value.trim(),
-        valid: f.valid.value.trim(), active: f.active.value === "true", order: Date.now()
-      });
-      f.reset();
-      showMsg("offer-msg", true, "تمت إضافة العرض.");
+      if (editingOfferId) {
+        await updateDoc(doc(db, "offers", editingOfferId), data);
+        showMsg("offer-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "offers"), { ...data, order: Date.now() });
+        showMsg("offer-msg", true, "تمت إضافة العرض.");
+      }
+      resetOfferForm();
       loadAdminOffers(); loadPublicOffers();
     } catch (err) {
       showMsg("offer-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
