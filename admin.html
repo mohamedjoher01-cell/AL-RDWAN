@@ -1050,7 +1050,8 @@
         <textarea name="body_en" placeholder="Article text in English (اختياري). Same rules: blank line between paragraphs, ## for headings, - for lists" rows="8"></textarea>
         <input type="url" name="pdf" placeholder="رابط ملف PDF للتحميل (اختياري)">
         <select name="published"><option value="true">منشور</option><option value="false">مسودة (مخفي)</option></select>
-        <button class="btn btn-navy" type="submit">إضافة المقال</button>
+        <button id="article-submit" class="btn btn-navy" type="submit">إضافة المقال</button>
+        <button id="article-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
       <div id="article-msg" class="msg"></div>
       <div id="admin-articles" style="margin-top:14px;"></div>
@@ -1091,7 +1092,8 @@
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_articles"> المقالات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_reviews"> التقييمات والتعليقات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_messages"> الرسائل والطلبات</label>
-        <button class="btn btn-navy" type="submit">حفظ المشرف</button>
+        <button id="admin-submit" class="btn btn-navy" type="submit">حفظ المشرف</button>
+        <button id="admin-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
       <div id="admin-msg" class="msg"></div>
       <div id="admins-list" style="margin-top:14px;"></div>
@@ -2559,18 +2561,35 @@
 
   async function loadAdminArticles() {
     const snap = await getDocs(query(collection(db, "articles"), orderBy("order")));
-    if (snap.empty) { $("admin-articles").innerHTML = '<p style="color:#5b6474;">لا توجد مقالات في قاعدة البيانات بعد. اضغط "نقل المقالات الحالية" لبدء القائمة.</p>'; return; }
+    if (snap.empty) {
+      $("admin-articles").innerHTML = '<p style="color:#5b6474;">لا توجد مقالات في قاعدة البيانات بعد.</p><button id="empty-articles-seed" class="btn btn-gold" type="button">نقل المقالات الحالية الآن</button>';
+      document.getElementById("empty-articles-seed").addEventListener("click", () => $("articles-seed-btn").click());
+      return;
+    }
     $("admin-articles").innerHTML = snap.docs.map(d => {
       const a = d.data();
       const live = a.published !== false;
       return `<div class="admin-row">
         <div><strong>${esc(a.title)}</strong><div style="color:#5b6474;font-size:15px;">${live ? "منشور" : "مسودة"} · ${esc(a.desc)}</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-aedit="${d.id}" type="button">تعديل</button>
           <button class="btn btn-navy" data-atoggle="${d.id}" data-live="${live}" type="button">${live ? "إخفاء" : "نشر"}</button>
           <button class="danger" data-adelart="${d.id}" type="button">حذف</button>
         </div>
       </div>`;
     }).join("");
+    document.querySelectorAll("[data-aedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "articles", b.dataset.aedit));
+      const a = snap.data();
+      const f = $("article-form");
+      f.title.value = a.title ?? ""; f.desc.value = a.desc ?? ""; f.body.value = a.body ?? "";
+      f.pdf.value = a.pdf ?? ""; f.published.value = String(a.published !== false);
+      f.title_en.value = a.title_en ?? ""; f.desc_en.value = a.desc_en ?? ""; f.body_en.value = a.body_en ?? "";
+      editingArticleId = b.dataset.aedit;
+      $("article-submit").textContent = "حفظ التعديل";
+      $("article-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
     document.querySelectorAll("[data-atoggle]").forEach(b => b.addEventListener("click", async () => {
       await updateDoc(doc(db, "articles", b.dataset.atoggle), { published: b.dataset.live !== "true" });
       loadAdminArticles(); loadPublicArticles();
@@ -2582,18 +2601,36 @@
     }));
   }
 
+  let editingArticleId = null;
+  function resetArticleForm() {
+    $("article-form").reset();
+    editingArticleId = null;
+    $("article-submit").textContent = "إضافة المقال";
+    $("article-cancel").hidden = true;
+  }
+  $("article-cancel").addEventListener("click", resetArticleForm);
+
   $("article-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
+    const data = {
+      title: f.title.value.trim(), desc: f.desc.value.trim(), body: f.body.value, pdf: f.pdf.value.trim(),
+      published: f.published.value === "true", title_en: f.title_en.value.trim(), desc_en: f.desc_en.value.trim(), body_en: f.body_en.value
+    };
     try {
-      await addDoc(collection(db, "articles"), {
-        slug: "a" + Date.now(), title: f.title.value.trim(), desc: f.desc.value.trim(),
-        body: f.body.value, pdf: f.pdf.value.trim(), published: f.published.value === "true",
-        title_en: f.title_en.value.trim(), desc_en: f.desc_en.value.trim(), body_en: f.body_en.value,
-        date: today(), order: Date.now()
-      });
-      f.reset();
-      showMsg("article-msg", true, "تمت إضافة المقال.");
+      if (editingArticleId) {
+        // Writing a new body replaces the stored page with the one built from the text
+        if (data.body.trim()) data.html = "";
+        if (data.body_en.trim()) data.html_en = "";
+        await updateDoc(doc(db, "articles", editingArticleId), data);
+        showMsg("article-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "articles"), {
+          ...data, slug: "a" + Date.now(), date: today(), order: Date.now()
+        });
+        showMsg("article-msg", true, "تمت إضافة المقال.");
+      }
+      resetArticleForm();
       loadAdminArticles(); loadPublicArticles();
     } catch (err) {
       showMsg("article-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
@@ -2724,10 +2761,25 @@
         <div><strong>${esc(a.email)}</strong>
           <div style="color:#5b6474;font-size:15px;">${a.role === "owner" ? "المشرف الأساسي" : "مشرف فرعي"} · ${perms}</div>
           <div style="color:#5b6474;font-size:12px;direction:ltr;text-align:right;">${esc(d.id)}</div></div>
-        ${a.role === "owner" ? "" : `<button class="danger" data-adel="${d.id}" type="button">إزالة</button>`}
+        ${a.role === "owner" ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-navy" data-adminedit="${d.id}" type="button">تعديل الصلاحيات</button><button class="danger" data-adel="${d.id}" type="button">إزالة</button></div>`}
       </div>`;
     });
     $("admins-list").innerHTML = rows.join("") || "<p>لا يوجد مشرفون.</p>";
+    document.querySelectorAll("[data-adminedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "Admin", b.dataset.adminedit));
+      const a = snap.data();
+      const f = $("admin-form");
+      f.uid.value = b.dataset.adminedit; f.uid.readOnly = true;
+      f.email.value = a.email ?? "";
+      const perms = a.permissions || {};
+      f.p_tests.checked = !!perms.tests; f.p_offers.checked = !!perms.offers; f.p_info.checked = !!perms.info;
+      f.p_faq.checked = !!perms.faq; f.p_articles.checked = !!perms.articles;
+      f.p_reviews.checked = !!perms.reviews; f.p_messages.checked = !!perms.messages;
+      editingAdminId = b.dataset.adminedit;
+      $("admin-submit").textContent = "حفظ الصلاحيات";
+      $("admin-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
     document.querySelectorAll("[data-adel]").forEach(b => b.addEventListener("click", async () => {
       if (!confirm("هل تريد إزالة صلاحيات هذا المشرف؟")) return;
       await deleteDoc(doc(db, "Admin", b.dataset.adel));
@@ -2735,18 +2787,33 @@
     }));
   }
 
+  let editingAdminId = null;
+  function resetAdminForm() {
+    const f = $("admin-form");
+    f.reset();
+    f.uid.readOnly = false;
+    editingAdminId = null;
+    $("admin-submit").textContent = "حفظ المشرف";
+    $("admin-cancel").hidden = true;
+  }
+  $("admin-cancel").addEventListener("click", resetAdminForm);
+
   $("admin-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
-    const uid = f.uid.value.trim();
+    const uid = editingAdminId || f.uid.value.trim();
     if (uid === auth.currentUser.uid) { showMsg("admin-msg", false, "لا يمكن تعديل حساب المشرف الأساسي من هنا."); return; }
     try {
       await setDoc(doc(db, "Admin", uid), {
         email: f.email.value.trim(), role: "editor",
-        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked, faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked }
+        permissions: {
+          tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked,
+          faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked
+        }
       });
-      f.reset();
-      showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
+      const wasEditing = !!editingAdminId;
+      resetAdminForm();
+      showMsg("admin-msg", true, wasEditing ? "تم حفظ الصلاحيات الجديدة." : "تم حفظ المشرف وصلاحياته.");
       loadAdmins();
     } catch (err) {
       showMsg("admin-msg", false, "تعذّر الحفظ. تأكد من أنك المشرف الأساسي.");
