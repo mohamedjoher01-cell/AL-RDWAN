@@ -598,6 +598,18 @@
   .booking-tests { display:grid; gap:8px; background:#fff; border:1px solid #8a93a3; border-radius:10px; padding:12px; max-height:280px; overflow:auto; color:#1d2433; }
   .booking-tests label { display:flex; gap:10px; align-items:center; font-size:16px; cursor:pointer; color:#1d2433; }
   .booking-tests input[type="checkbox"] { width:auto !important; margin:0 !important; padding:0 !important; }
+
+  #admin-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  #admin-nav .admin-nav-title { width:100%; color:#5b6474; font-weight:700; font-size:14px; }
+  #admin-nav button { background:#fff; color:#1F3864; border:1px solid #c9cfd9; border-radius:10px; padding:8px 12px; font-family:inherit; font-size:15px; cursor:pointer; }
+  #admin-nav button:hover { border-color:#C9A227; }
+  @media (min-width: 1000px) {
+    #admin-panel { display:grid; grid-template-columns: 210px 1fr; column-gap:24px; align-items:start; }
+    #admin-panel > * { grid-column: 2; min-width: 0; }
+    #admin-panel > #admin-nav { grid-column: 1; grid-row: 1 / span 80; position: sticky; top: 100px; flex-direction: column; flex-wrap: nowrap; margin: 0; }
+    #admin-nav button { text-align: start; width: 100%; }
+    #admin-nav .admin-nav-title { width:auto; }
+  }
 </style>
 </head>
 <body>
@@ -958,6 +970,17 @@
   </div>
 
   <div id="admin-panel" hidden>
+    <nav id="admin-nav">
+      <div class="admin-nav-title">الأقسام</div>
+      <button type="button" data-nav="tests">الفحوصات</button>
+      <button type="button" data-nav="offers">العروض</button>
+      <button type="button" data-nav="info">معلومات المعمل</button>
+      <button type="button" data-nav="faq">الأسئلة الشائعة</button>
+      <button type="button" data-nav="articles">المقالات</button>
+      <button type="button" data-nav="reviews">التقييمات والتعليقات</button>
+      <button type="button" data-nav="messages">الرسائل والطلبات</button>
+      <button type="button" data-nav="admins">المشرفون</button>
+    </nav>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
       <h2 style="color:#1F3864;">إدارة الفحوصات</h2>
       <button id="logout-btn" class="btn btn-navy" type="button">تسجيل الخروج</button>
@@ -1031,7 +1054,8 @@
         <textarea name="a_ar" placeholder="الجواب بالعربية" rows="2" required></textarea>
         <input type="text" name="q_en" placeholder="السؤال بالإنجليزية" required>
         <textarea name="a_en" placeholder="الجواب بالإنجليزية" rows="2" required></textarea>
-        <button class="btn btn-navy" type="submit">إضافة السؤال</button>
+        <button id="faq-submit" class="btn btn-navy" type="submit">إضافة السؤال</button>
+        <button id="faq-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
       <div id="faq-msg" class="msg"></div>
       <div id="admin-faqs" style="margin-top:14px;"></div>
@@ -1967,6 +1991,7 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let showAllAdminTests = false;
   const showMsg = (id, ok, text) => { $(id).style.color = ok ? "#1F3864" : "#b3261e"; $(id).textContent = text; };
 
   /* ================= Visitors ================= */
@@ -2240,6 +2265,12 @@
     await addDoc(collection(db, "messages"), data);
   };
 
+  /* ----- Admin sidebar ----- */
+  document.querySelectorAll("#admin-nav [data-nav]").forEach(b => b.addEventListener("click", () => {
+    const el = document.querySelector(".sec-" + b.dataset.nav);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2280,6 +2311,10 @@
     document.querySelectorAll(".sec-reviews").forEach(el => el.hidden = !can("reviews"));
     document.querySelectorAll(".sec-messages").forEach(el => el.hidden = !can("messages"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
+    document.querySelectorAll("#admin-nav [data-nav]").forEach(b => {
+      const key = b.dataset.nav;
+      b.hidden = key === "admins" ? me.role !== "owner" : !can(key);
+    });
     if (can("tests")) loadAdminTests();
     if (can("offers")) loadAdminOffers();
     if (can("info")) loadAdminInfo();
@@ -2298,7 +2333,8 @@
       document.getElementById("empty-seed").addEventListener("click", () => $("seed-btn").click());
       return;
     }
-    $("admin-tests").innerHTML = snap.docs.map(d => {
+    const shownTests = showAllAdminTests ? snap.docs : snap.docs.slice(0, 5);
+    $("admin-tests").innerHTML = shownTests.map(d => {
       const t = d.data();
       return `<div class="admin-row">
         <div><strong>${esc(t.icon)} ${esc(t.name)}</strong> <span style="color:#5b6474;">(${esc(t.code)})</span><div style="color:#5b6474;font-size:15px;">${esc(t.price)} · ${t.available ? "متوفر" : "غير متوفر"}</div></div>
@@ -2309,7 +2345,8 @@
           <button class="danger" data-del="${d.id}" type="button">حذف</button>
         </div>
       </div>`;
-    }).join("");
+    }).join("") + (snap.size > 5 ? `<button id="admin-tests-toggle" class="btn btn-gold" type="button" style="margin-top:12px;">${showAllAdminTests ? "عرض أقل" : "عرض كل الفحوصات (" + snap.size + ")"}</button>` : "");
+    document.getElementById("admin-tests-toggle")?.addEventListener("click", () => { showAllAdminTests = !showAllAdminTests; loadAdminTests(); });
     document.querySelectorAll("[data-tedit]").forEach(b => b.addEventListener("click", async () => {
       const snap = await getDoc(doc(db, "tests", b.dataset.tedit));
       const t = snap.data();
@@ -2507,9 +2544,19 @@
       const f = d.data();
       return `<div class="admin-row">
         <div><strong>${esc(f.q_ar)}</strong><div style="color:#5b6474;font-size:15px;">${esc(f.q_en)}</div></div>
-        <button class="danger" data-fdel="${d.id}" type="button">حذف</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-navy" data-fedit="${d.id}" type="button">تعديل</button><button class="danger" data-fdel="${d.id}" type="button">حذف</button></div>
       </div>`;
     }).join("");
+    document.querySelectorAll("[data-fedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "faqs", b.dataset.fedit));
+      const q = snap.data();
+      const f = $("faq-form");
+      f.q_ar.value = q.q_ar ?? ""; f.a_ar.value = q.a_ar ?? ""; f.q_en.value = q.q_en ?? ""; f.a_en.value = q.a_en ?? "";
+      editingFaqId = b.dataset.fedit;
+      $("faq-submit").textContent = "حفظ التعديل";
+      $("faq-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
     document.querySelectorAll("[data-fdel]").forEach(b => b.addEventListener("click", async () => {
       if (!confirm("هل تريد حذف هذا السؤال؟")) return;
       await deleteDoc(doc(db, "faqs", b.dataset.fdel));
@@ -2522,16 +2569,31 @@
     renderFaq(snap.docs.map(d => d.data()));
   }
 
+  let editingFaqId = null;
+  function resetFaqForm() {
+    $("faq-form").reset();
+    editingFaqId = null;
+    $("faq-submit").textContent = "إضافة السؤال";
+    $("faq-cancel").hidden = true;
+  }
+  $("faq-cancel").addEventListener("click", resetFaqForm);
+
   $("faq-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
+    const data = {
+      q_ar: f.q_ar.value.trim(), a_ar: f.a_ar.value.trim(),
+      q_en: f.q_en.value.trim(), a_en: f.a_en.value.trim()
+    };
     try {
-      await addDoc(collection(db, "faqs"), {
-        q_ar: f.q_ar.value.trim(), a_ar: f.a_ar.value.trim(),
-        q_en: f.q_en.value.trim(), a_en: f.a_en.value.trim(), order: Date.now()
-      });
-      f.reset();
-      showMsg("faq-msg", true, "تمت إضافة السؤال.");
+      if (editingFaqId) {
+        await updateDoc(doc(db, "faqs", editingFaqId), data);
+        showMsg("faq-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "faqs"), { ...data, order: Date.now() });
+        showMsg("faq-msg", true, "تمت إضافة السؤال.");
+      }
+      resetFaqForm();
       loadAdminFaq();
     } catch (err) {
       showMsg("faq-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
