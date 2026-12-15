@@ -594,6 +594,7 @@
   #view-admin .admin-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid #e3e6ec; flex-wrap:wrap; }
   #view-admin .danger { background:#b3261e; color:#fff; border:0; padding:8px 16px; border-radius:10px; cursor:pointer; font-family:inherit; }
   #view-admin .msg { margin-top:12px; color:#b3261e; font-weight:700; }
+  #view-admin input[type="checkbox"] { width:auto !important; margin:0 6px 0 0 !important; padding:0 !important; }
 </style>
 </head>
 <body>
@@ -956,11 +957,11 @@
       <h2 style="color:#1F3864;">إدارة الفحوصات</h2>
       <button id="logout-btn" class="btn btn-navy" type="button">تسجيل الخروج</button>
     </div>
-    <div id="seed-box" class="card" hidden style="margin-bottom:20px;">
+    <div id="seed-box" class="card sec-tests" hidden style="margin-bottom:20px;">
       <p>نقل الفحوصات الأساسية (الـ18) إلى قاعدة البيانات. آمن للضغط أكثر من مرة، لأنه لا يكرر الفحص.</p>
       <button id="seed-btn" class="btn btn-gold" type="button">نقل الفحوصات الحالية</button>
     </div>
-    <div class="card" style="margin-bottom:24px;">
+    <div class="card sec-tests" style="margin-bottom:24px;">
       <h3>إضافة فحص جديد</h3>
       <form id="test-form" style="margin-top:12px;">
         <input type="text" name="name" placeholder="اسم الفحص بالعربية" required>
@@ -973,9 +974,40 @@
       </form>
       <div id="test-msg" class="msg"></div>
     </div>
-    <div class="card">
+    <div class="card sec-tests">
       <h3>الفحوصات الحالية</h3>
       <div id="admin-tests" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card sec-offers" style="margin-top:24px;margin-bottom:24px;">
+      <h3>إضافة عرض جديد</h3>
+      <form id="offer-form" style="margin-top:12px;">
+        <select name="type"><option value="offer">عرض</option><option value="discount">تخفيض</option><option value="new">جديد</option></select>
+        <input type="text" name="title" placeholder="عنوان العرض" required>
+        <textarea name="desc" placeholder="تفاصيل العرض" rows="3" required></textarea>
+        <input type="text" name="valid" placeholder="مدة العرض (مثال: حتى 31 ديسمبر 2026)">
+        <select name="active"><option value="true">ظاهر في الموقع</option><option value="false">مخفي</option></select>
+        <button class="btn btn-navy" type="submit">إضافة العرض</button>
+      </form>
+      <div id="offer-msg" class="msg"></div>
+    </div>
+    <div class="card sec-offers" style="margin-bottom:24px;">
+      <h3>العروض الحالية</h3>
+      <div id="admin-offers" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card sec-admins" style="margin-bottom:24px;">
+      <h3>المشرفون</h3>
+      <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
+      <form id="admin-form" style="margin-top:12px;">
+        <input type="text" name="uid" placeholder="UID للمشرف" required>
+        <input type="email" name="email" placeholder="بريد المشرف" required>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_tests"> إدارة الفحوصات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_offers"> إدارة العروض</label>
+        <button class="btn btn-navy" type="submit">حفظ المشرف</button>
+      </form>
+      <div id="admin-msg" class="msg"></div>
+      <div id="admins-list" style="margin-top:14px;"></div>
     </div>
   </div>
 </div></main>
@@ -1845,7 +1877,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
@@ -1861,8 +1893,9 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const showMsg = (id, ok, text) => { $(id).style.color = ok ? "#1F3864" : "#b3261e"; $(id).textContent = text; };
 
-  /* ---- Visitors: load the test list from the database (falls back to the built-in list) ---- */
+  /* ================= Visitors ================= */
   async function loadPublicTests() {
     const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
     if (snap.empty) return;
@@ -1871,14 +1904,29 @@
     list.forEach(t => TESTS.push(t));
     renderServices();
   }
-  loadPublicTests().catch(() => {});
 
-  /* ---- Admin: login and checks ---- */
-  async function isAdmin(user) {
-    const snap = await getDoc(doc(db, "Admin", user.uid));
-    return snap.exists();
+  async function loadPublicOffers() {
+    const snap = await getDocs(query(collection(db, "offers"), orderBy("order")));
+    if (snap.empty) return;
+    const list = snap.docs.map(d => d.data()).filter(o => o.active !== false);
+    const el = $("offers-list");
+    if (list.length === 0) {
+      el.innerHTML = '<div class="empty" style="grid-column: 1 / -1;">ترقبوا العروض قريباً ✨</div>';
+      return;
+    }
+    el.innerHTML = list.map(o => `
+      <div class="offer">
+        <span class="tag">${TYPE_LABEL[o.type] || "عرض"}</span>
+        <h3>${esc(o.title)}</h3>
+        <p>${esc(o.desc)}</p>
+        ${o.valid ? `<div class="valid">${esc(o.valid)}</div>` : ""}
+      </div>`).join("");
   }
 
+  loadPublicTests().catch(() => {});
+  loadPublicOffers().catch(() => {});
+
+  /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
     $("login-msg").textContent = "";
@@ -1888,29 +1936,39 @@
       $("login-msg").textContent = "البريد أو كلمة المرور غير صحيحة.";
     }
   });
-
   $("logout-btn").addEventListener("click", () => signOut(auth));
+
+  /* ================= Permissions ================= */
+  let me = null; // data of the signed-in admin: { role, email, permissions }
+  const can = section => !!me && (me.role === "owner" || (me.permissions && me.permissions[section] === true));
 
   onAuthStateChanged(auth, async user => {
     if (!user) {
+      me = null;
       $("admin-login").hidden = false;
       $("admin-panel").hidden = true;
       return;
     }
-    if (!(await isAdmin(user))) {
+    const snap = await getDoc(doc(db, "Admin", user.uid));
+    if (!snap.exists()) {
       $("login-msg").textContent = "هذا الحساب ليس لديه صلاحية المشرف.";
       await signOut(auth);
       return;
     }
+    me = snap.data();
     $("admin-login").hidden = true;
     $("admin-panel").hidden = false;
-    loadAdminTests();
+    document.querySelectorAll(".sec-tests").forEach(el => el.hidden = !can("tests"));
+    document.querySelectorAll(".sec-offers").forEach(el => el.hidden = !can("offers"));
+    document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
+    if (can("tests")) loadAdminTests();
+    if (can("offers")) loadAdminOffers();
+    if (me.role === "owner") loadAdmins();
   });
 
-  /* ---- Admin: list, add, delete tests ---- */
+  /* ================= Tests ================= */
   async function loadAdminTests() {
     const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
-    $("seed-box").hidden = false;
     if (snap.empty) { $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p>'; return; }
     $("admin-tests").innerHTML = snap.docs.map(d => {
       const t = d.data();
@@ -1929,30 +1987,20 @@
   $("test-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
-    $("test-msg").textContent = "";
     try {
       await addDoc(collection(db, "tests"), {
-        name: f.name.value.trim(),
-        code: f.code.value.trim().toUpperCase(),
-        price: f.price.value.trim(),
-        icon: f.icon.value.trim(),
-        desc: f.desc.value.trim(),
-        available: f.available.value === "true",
-        time: "يُحدد لاحقاً",
-        order: Date.now()
+        name: f.name.value.trim(), code: f.code.value.trim().toUpperCase(), price: f.price.value.trim(),
+        icon: f.icon.value.trim(), desc: f.desc.value.trim(), available: f.available.value === "true",
+        time: "يُحدد لاحقاً", order: Date.now()
       });
-      f.reset();
-      f.icon.value = "🧪";
-      $("test-msg").style.color = "#1F3864";
-      $("test-msg").textContent = "تمت إضافة الفحص.";
+      f.reset(); f.icon.value = "🧪";
+      showMsg("test-msg", true, "تمت إضافة الفحص.");
       loadAdminTests();
     } catch (err) {
-      $("test-msg").style.color = "#b3261e";
-      $("test-msg").textContent = "تعذّر الحفظ. تأكد من صلاحياتك.";
+      showMsg("test-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
     }
   });
 
-  /* ---- Admin: copy the current built-in list into the database (only when empty) ---- */
   $("seed-btn").addEventListener("click", async () => {
     const btn = $("seed-btn");
     btn.disabled = true;
@@ -1965,14 +2013,95 @@
           desc: t.desc, available: t.available !== false, time: t.time ?? "يُحدد لاحقاً", order: i
         });
       }
-      $("test-msg").style.color = "#1F3864";
-      $("test-msg").textContent = "تم نقل الفحوصات الأساسية بنجاح.";
+      showMsg("test-msg", true, "تم نقل الفحوصات الأساسية بنجاح.");
     } catch (err) {
-      $("test-msg").style.color = "#b3261e";
-      $("test-msg").textContent = "تعذّر النقل. تأكد من صلاحياتك.";
+      showMsg("test-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
     }
     btn.disabled = false;
     loadAdminTests();
+  });
+
+  /* ================= Offers ================= */
+  async function loadAdminOffers() {
+    const snap = await getDocs(query(collection(db, "offers"), orderBy("order")));
+    if (snap.empty) { $("admin-offers").innerHTML = '<p style="color:#5b6474;">لا توجد عروض بعد.</p>'; return; }
+    $("admin-offers").innerHTML = snap.docs.map(d => {
+      const o = d.data();
+      const visible = o.active !== false;
+      return `<div class="admin-row">
+        <div><strong>${esc(o.title)}</strong> <span style="color:#5b6474;">(${TYPE_LABEL[o.type] || "عرض"})</span>
+          <div style="color:#5b6474;font-size:15px;">${visible ? "ظاهر" : "مخفي"}${o.valid ? " · " + esc(o.valid) : ""}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-toggle="${d.id}" data-visible="${visible}" type="button">${visible ? "إخفاء" : "إظهار"}</button>
+          <button class="danger" data-odel="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "offers", b.dataset.toggle), { active: b.dataset.visible !== "true" });
+      loadAdminOffers(); loadPublicOffers();
+    }));
+    document.querySelectorAll("[data-odel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا العرض؟")) return;
+      await deleteDoc(doc(db, "offers", b.dataset.odel));
+      loadAdminOffers(); loadPublicOffers();
+    }));
+  }
+
+  $("offer-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "offers"), {
+        type: f.type.value, title: f.title.value.trim(), desc: f.desc.value.trim(),
+        valid: f.valid.value.trim(), active: f.active.value === "true", order: Date.now()
+      });
+      f.reset();
+      showMsg("offer-msg", true, "تمت إضافة العرض.");
+      loadAdminOffers(); loadPublicOffers();
+    } catch (err) {
+      showMsg("offer-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  /* ================= Sub-admins (owner only) ================= */
+  async function loadAdmins() {
+    const snap = await getDocs(collection(db, "Admin"));
+    const rows = snap.docs.map(d => {
+      const a = d.data();
+      const perms = a.role === "owner" ? "كل الصلاحيات"
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : ""].filter(Boolean).join("، ") || "بدون صلاحيات";
+      return `<div class="admin-row">
+        <div><strong>${esc(a.email)}</strong>
+          <div style="color:#5b6474;font-size:15px;">${a.role === "owner" ? "المشرف الأساسي" : "مشرف فرعي"} · ${perms}</div>
+          <div style="color:#5b6474;font-size:12px;direction:ltr;text-align:right;">${esc(d.id)}</div></div>
+        ${a.role === "owner" ? "" : `<button class="danger" data-adel="${d.id}" type="button">إزالة</button>`}
+      </div>`;
+    });
+    $("admins-list").innerHTML = rows.join("") || "<p>لا يوجد مشرفون.</p>";
+    document.querySelectorAll("[data-adel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد إزالة صلاحيات هذا المشرف؟")) return;
+      await deleteDoc(doc(db, "Admin", b.dataset.adel));
+      loadAdmins();
+    }));
+  }
+
+  $("admin-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const uid = f.uid.value.trim();
+    if (uid === auth.currentUser.uid) { showMsg("admin-msg", false, "لا يمكن تعديل حساب المشرف الأساسي من هنا."); return; }
+    try {
+      await setDoc(doc(db, "Admin", uid), {
+        email: f.email.value.trim(), role: "editor",
+        permissions: { tests: f.p_tests.checked, offers: f.p_offers.checked }
+      });
+      f.reset();
+      showMsg("admin-msg", true, "تم حفظ المشرف وصلاحياته.");
+      loadAdmins();
+    } catch (err) {
+      showMsg("admin-msg", false, "تعذّر الحفظ. تأكد من أنك المشرف الأساسي.");
+    }
   });
 </script>
 </body>
