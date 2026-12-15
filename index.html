@@ -1694,7 +1694,7 @@
     document.getElementById("en-menu").classList.remove("open");
     toggleDrawer(false);
     const h = decodeURIComponent(location.hash.slice(1));
-    if (h === "admin") { showView("admin"); setLang("ar"); document.title = "لوحة الإدارة | معمل الرضوان"; window.scrollTo(0, 0); return; }
+    if (window.ADMIN_PAGE || h === "admin") { showView("admin"); setLang("ar"); document.title = "لوحة الإدارة | معمل الرضوان"; window.scrollTo(0, 0); return; }
     const isEnArticle = h.startsWith("en-article-") || h === "en-blog" || h === "en-privacy";
     const isArArticle = h.startsWith("article-") || h === "blog" || h === "privacy";
     if (isEnArticle || isArArticle) {
