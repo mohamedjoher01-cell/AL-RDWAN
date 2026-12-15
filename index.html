@@ -957,7 +957,7 @@
       <button id="logout-btn" class="btn btn-navy" type="button">تسجيل الخروج</button>
     </div>
     <div id="seed-box" class="card" hidden style="margin-bottom:20px;">
-      <p>قاعدة البيانات فارغة. يمكنك نقل الفحوصات الحالية إليها بضغطة واحدة.</p>
+      <p>نقل الفحوصات الأساسية (الـ18) إلى قاعدة البيانات. آمن للضغط أكثر من مرة، لأنه لا يكرر الفحص.</p>
       <button id="seed-btn" class="btn btn-gold" type="button">نقل الفحوصات الحالية</button>
     </div>
     <div class="card" style="margin-bottom:24px;">
@@ -1768,7 +1768,7 @@
   window.addEventListener("hashchange", route);
   /* عند فتح الرابط: ابدأ دائماً من أعلى الصفحة، ما عدا صفحات المقالات والنسخة الإنجليزية */
   history.scrollRestoration = "manual";
-  const keepHash = /^#(article-|blog|en)/.test(location.hash);
+  const keepHash = /^#(article-|blog|en|admin)/.test(location.hash);
   if (location.hash && !keepHash) history.replaceState(null, "", location.pathname + location.search);
   route();
   if (!keepHash) window.scrollTo({ top: 0, behavior: "instant" });
@@ -1845,7 +1845,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
@@ -1910,7 +1910,7 @@
   /* ---- Admin: list, add, delete tests ---- */
   async function loadAdminTests() {
     const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
-    $("seed-box").hidden = !snap.empty;
+    $("seed-box").hidden = false;
     if (snap.empty) { $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p>'; return; }
     $("admin-tests").innerHTML = snap.docs.map(d => {
       const t = d.data();
@@ -1954,14 +1954,24 @@
 
   /* ---- Admin: copy the current built-in list into the database (only when empty) ---- */
   $("seed-btn").addEventListener("click", async () => {
-    $("seed-btn").disabled = true;
-    let i = 0;
-    for (const t of TESTS) {
-      await addDoc(collection(db, "tests"), {
-        name: t.name, code: t.code ?? "", price: t.price, icon: t.icon,
-        desc: t.desc, available: t.available !== false, time: t.time ?? "يُحدد لاحقاً", order: ++i
-      });
+    const btn = $("seed-btn");
+    btn.disabled = true;
+    try {
+      let i = 0;
+      for (const t of TESTS) {
+        i++;
+        await setDoc(doc(db, "tests", "seed-" + String(i).padStart(2, "0")), {
+          name: t.name, code: t.code ?? "", price: t.price, icon: t.icon,
+          desc: t.desc, available: t.available !== false, time: t.time ?? "يُحدد لاحقاً", order: i
+        });
+      }
+      $("test-msg").style.color = "#1F3864";
+      $("test-msg").textContent = "تم نقل الفحوصات الأساسية بنجاح.";
+    } catch (err) {
+      $("test-msg").style.color = "#b3261e";
+      $("test-msg").textContent = "تعذّر النقل. تأكد من صلاحياتك.";
     }
+    btn.disabled = false;
     loadAdminTests();
   });
 </script>
