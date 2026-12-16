@@ -323,7 +323,10 @@
     { key: "culture_stool", title: "Stool Culture", cat: "micro", rows: [["Growth","",""],["Organism","",""],["Sensitivity","",""]] },
     { key: "smear", title: "Peripheral Blood Film", cat: "micro", rows: [["RBC morphology","",""],["WBC morphology","",""],["Platelets","",""],["Parasites","",""]] },
     { key: "special", title: "Special Hematology", cat: "blood", rows: [["ABO group","",""],["Rh factor","",""],["Sickling test","",""],["G6PD screen","",""],["Reticulocyte count","%",""]] },
-    { key: "glucose", title: "Glucose", cat: "chem", rows: [["FBS","mg/dL",""],["RBS","mg/dL",""],["2-hr Post-prandial","mg/dL",""],["HbA1c","%",""]] },
+    { key: "fbs", title: "Fasting Blood Sugar (FBS)", cat: "routine", rows: [["FBS (fasting)","mg/dL",""]] },
+    { key: "rbs", title: "Random Blood Sugar (RBS)", cat: "routine", rows: [["RBS (random)","mg/dL",""]] },
+    { key: "pp2", title: "2-hr Post-prandial Glucose", cat: "routine", rows: [["2-hr Post-prandial","mg/dL",""]] },
+    { key: "hba1c", title: "HbA1c (Glycated Hemoglobin)", cat: "routine", rows: [["HbA1c","%",""]] },
     { key: "kidney", title: "Kidney Function", cat: "chem", rows: [["Urea","mg/dL",""],["BUN","mg/dL",""],["Creatinine","mg/dL",""],["Uric Acid","mg/dL",""],["eGFR","mL/min/1.73m²",""]] },
     { key: "liver", title: "Liver Function", cat: "chem", rows: [["Total Bilirubin","mg/dL",""],["Direct Bilirubin","mg/dL",""],["Indirect Bilirubin","mg/dL",""],["ALT (SGPT)","U/L",""],["AST (SGOT)","U/L",""],["ALP","U/L",""],["GGT","U/L",""],["Total Protein","g/dL",""],["Albumin","g/dL",""],["Globulin","g/dL",""]] },
     { key: "lipid", title: "Lipid Profile", cat: "chem", rows: [["Total Cholesterol","mg/dL",""],["Triglycerides","mg/dL",""],["HDL Cholesterol","mg/dL",""],["LDL Cholesterol","mg/dL",""],["VLDL","mg/dL",""],["Chol / HDL ratio","",""]] },
@@ -341,7 +344,7 @@
     { key: "tumor", title: "Tumor Markers", cat: "tumor", rows: [["PSA (total)","ng/mL",""],["CEA","ng/mL",""],["AFP","ng/mL",""],["CA 15-3","U/mL",""],["CA 19-9","U/mL",""],["CA 125","U/mL",""]] },
     { key: "cardiac", title: "Cardiac Markers", cat: "tumor", rows: [["Troponin I","ng/mL",""],["CK-MB","U/L",""]] }
   ];
-  const ROUTINE_KEYS = ["cbc", "esr", "malaria", "urine", "stool", "glucose"];
+  const ROUTINE_KEYS = ["cbc", "esr", "malaria", "urine", "stool", "fbs", "rbs", "pp2", "hba1c"];
   let LIBRARY = [...BUILTIN];   // built-in panels + custom panels saved by the lab
   const panelOf = key => LIBRARY.find(p => p.key === key);
   const panelKind = p => p.kind || "table";
