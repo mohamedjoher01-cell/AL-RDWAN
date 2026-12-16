@@ -599,16 +599,33 @@
   .booking-tests label { display:flex; gap:10px; align-items:center; font-size:16px; cursor:pointer; color:#1d2433; }
   .booking-tests input[type="checkbox"] { width:auto !important; margin:0 !important; padding:0 !important; }
 
-  #admin-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
-  #admin-nav .admin-nav-title { width:100%; color:#5b6474; font-weight:700; font-size:14px; }
-  #admin-nav button { background:#fff; color:#1F3864; border:1px solid #c9cfd9; border-radius:10px; padding:8px 12px; font-family:inherit; font-size:15px; cursor:pointer; }
-  #admin-nav button:hover { border-color:#C9A227; }
+  /* ---------- Admin sidebar ---------- */
+  #admin-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; padding:14px; border-radius:18px; background:rgba(255,255,255,.9); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(201,162,39,.35); box-shadow:0 14px 34px rgba(20,39,70,.12); animation: navIn .7s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes navIn { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:none; } }
+  #admin-nav .admin-nav-title { width:100%; display:flex; align-items:center; gap:8px; color:#1F3864; font-weight:800; font-size:15px; padding:2px 4px 10px; margin-bottom:4px; border-bottom:1px dashed #d9dfeb; }
+  #admin-nav .admin-nav-title::before { content:"✦"; color:#C9A227; display:inline-block; animation: twinkle 2.4s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { transform:scale(1) rotate(0deg); opacity:1; } 50% { transform:scale(1.35) rotate(90deg); opacity:.55; } }
+  #admin-nav button { position:relative; overflow:hidden; display:flex; align-items:center; gap:10px; background:#fff; color:#1F3864; border:1px solid #e1e6f0; border-radius:12px; padding:9px 12px; font-family:inherit; font-size:14.5px; font-weight:700; cursor:pointer; text-align:start; white-space:nowrap; transition: transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease, border-color .25s ease; animation: itemIn .55s ease both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
+  @keyframes itemIn { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:none; } }
+  #admin-nav button::before { content: attr(data-icon); flex-shrink:0; width:28px; height:28px; display:grid; place-items:center; border-radius:9px; background:#f1f4fa; font-size:15px; transition: transform .3s ease, background .3s ease; }
+  #admin-nav button::after { content:""; position:absolute; top:0; bottom:0; right:0; width:45%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-250%); pointer-events:none; }
+  #admin-nav button:hover { transform: translateX(-4px); border-color:#C9A227; background: linear-gradient(90deg,#fdfaf0,#fff); box-shadow:0 8px 18px rgba(20,39,70,.12); }
+  #admin-nav button:hover::before { transform: scale(1.12) rotate(-6deg); background:#fbf3d6; }
+  #admin-nav button:hover::after { transform: translateX(250%); transition: transform .9s ease; }
+  #admin-nav button:active { transform: scale(.98); }
+  #admin-nav button.active { background: linear-gradient(120deg,#1F3864,#2e5aa0); color:#fff; border-color:transparent; box-shadow: 0 10px 22px rgba(31,56,100,.35), inset -4px 0 0 #C9A227; }
+  #admin-nav button.active::before { background: rgba(255,255,255,.2); }
+  #admin-nav button:focus-visible { outline:3px solid rgba(201,162,39,.5); outline-offset:2px; }
   @media (min-width: 1000px) {
-    #admin-panel { display:grid; grid-template-columns: 210px 1fr; column-gap:24px; align-items:start; }
+    #admin-panel { display:grid; grid-template-columns: 230px 1fr; column-gap:26px; align-items:start; }
     #admin-panel > * { grid-column: 2; min-width: 0; }
-    #admin-panel > #admin-nav { grid-column: 1; grid-row: 1 / span 80; position: sticky; top: 100px; flex-direction: column; flex-wrap: nowrap; margin: 0; }
-    #admin-nav button { text-align: start; width: 100%; }
-    #admin-nav .admin-nav-title { width:auto; }
+    #admin-panel > #admin-nav { grid-column:1; grid-row:1 / span 90; position:sticky; top:96px; flex-direction:column; flex-wrap:nowrap; margin:0; max-height:calc(100vh - 120px); overflow:auto; }
+    #admin-panel > #admin-nav button { width:100%; }
+  }
+  @media (max-width: 999px) {
+    #admin-nav { flex-wrap:nowrap; overflow-x:auto; padding:10px; border-radius:14px; }
+    #admin-nav .admin-nav-title { display:none; }
+    #admin-nav button { flex:0 0 auto; }
   }
 </style>
 </head>
@@ -972,16 +989,16 @@
   <div id="admin-panel" hidden>
     <nav id="admin-nav">
       <div class="admin-nav-title">الأقسام</div>
-      <button type="button" data-nav="tests">الفحوصات</button>
-      <button type="button" data-nav="offers">العروض</button>
-      <button type="button" data-nav="info">معلومات المعمل</button>
-      <button type="button" data-nav="faq">الأسئلة الشائعة</button>
-      <button type="button" data-nav="articles">المقالات</button>
-      <button type="button" data-nav="reviews">التقييمات والتعليقات</button>
-      <button type="button" data-nav="messages">الرسائل والطلبات</button>
-      <button type="button" data-nav="admins">المشرفون</button>
-      <button type="button" data-nav="results">صفحة النتائج والطباعة ↗</button>
-      <button type="button" id="enable-alerts">تفعيل تنبيهات المتصفح</button>
+      <button type="button" data-nav="tests" data-icon="🧪">الفحوصات</button>
+      <button type="button" data-nav="offers" data-icon="🎁">العروض</button>
+      <button type="button" data-nav="info" data-icon="🏥">معلومات المعمل</button>
+      <button type="button" data-nav="faq" data-icon="❓">الأسئلة الشائعة</button>
+      <button type="button" data-nav="articles" data-icon="📚">المقالات</button>
+      <button type="button" data-nav="reviews" data-icon="⭐">التقييمات والتعليقات</button>
+      <button type="button" data-nav="messages" data-icon="✉️">الرسائل والطلبات</button>
+      <button type="button" data-nav="admins" data-icon="👥">المشرفون</button>
+      <button type="button" data-nav="results" data-icon="🧾">صفحة النتائج والطباعة ↗</button>
+      <button type="button" id="enable-alerts" data-icon="🔔">تفعيل تنبيهات المتصفح</button>
     </nav>
     <div id="new-msg-banner" hidden style="position:fixed;top:90px;left:50%;transform:translateX(-50%);background:#C9A227;color:#142746;padding:12px 20px;border-radius:12px;font-weight:700;z-index:999;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer;max-width:90%;"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
@@ -2277,9 +2294,23 @@
   };
 
   /* ----- Admin sidebar ----- */
+  document.querySelectorAll("#admin-nav button").forEach((b, i) => b.style.setProperty("--i", i));
+  /* highlight the section currently on screen */
+  (() => {
+    const links = [...document.querySelectorAll("#admin-nav [data-nav]")];
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const key = [...en.target.classList].find(c => c.startsWith("sec-"))?.slice(4);
+        links.forEach(b => b.classList.toggle("active", b.dataset.nav === key));
+      });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    document.querySelectorAll('[class*="sec-"]').forEach(el => io.observe(el));
+  })();
   document.querySelectorAll("#admin-nav [data-nav]").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.nav === "results") { window.location.href = "lab.html"; return; }
     const el = document.querySelector(".sec-" + b.dataset.nav);
+    document.querySelectorAll("#admin-nav [data-nav]").forEach(x => x.classList.toggle("active", x === b));
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }));
 
