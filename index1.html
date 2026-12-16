@@ -594,6 +594,39 @@
   #view-admin .admin-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid #e3e6ec; flex-wrap:wrap; }
   #view-admin .danger { background:#b3261e; color:#fff; border:0; padding:8px 16px; border-radius:10px; cursor:pointer; font-family:inherit; }
   #view-admin .msg { margin-top:12px; color:#b3261e; font-weight:700; }
+  #view-admin input[type="checkbox"] { width:auto !important; margin:0 6px 0 0 !important; padding:0 !important; }
+  .booking-tests { display:grid; gap:8px; background:#fff; border:1px solid #8a93a3; border-radius:10px; padding:12px; max-height:280px; overflow:auto; color:#1d2433; }
+  .booking-tests label { display:flex; gap:10px; align-items:center; font-size:16px; cursor:pointer; color:#1d2433; }
+  .booking-tests input[type="checkbox"] { width:auto !important; margin:0 !important; padding:0 !important; }
+
+  /* ---------- Admin sidebar ---------- */
+  #admin-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; padding:14px; border-radius:18px; background:rgba(255,255,255,.9); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(201,162,39,.35); box-shadow:0 14px 34px rgba(20,39,70,.12); animation: navIn .7s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes navIn { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:none; } }
+  #admin-nav .admin-nav-title { width:100%; display:flex; align-items:center; gap:8px; color:#1F3864; font-weight:800; font-size:15px; padding:2px 4px 10px; margin-bottom:4px; border-bottom:1px dashed #d9dfeb; }
+  #admin-nav .admin-nav-title::before { content:"✦"; color:#C9A227; display:inline-block; animation: twinkle 2.4s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { transform:scale(1) rotate(0deg); opacity:1; } 50% { transform:scale(1.35) rotate(90deg); opacity:.55; } }
+  #admin-nav button { position:relative; overflow:hidden; display:flex; align-items:center; gap:10px; background:#fff; color:#1F3864; border:1px solid #e1e6f0; border-radius:12px; padding:9px 12px; font-family:inherit; font-size:14.5px; font-weight:700; cursor:pointer; text-align:start; white-space:nowrap; transition: transform .25s ease, box-shadow .25s ease, background .25s ease, color .25s ease, border-color .25s ease; animation: itemIn .55s ease both; animation-delay: calc(var(--i, 0) * 60ms + 150ms); }
+  @keyframes itemIn { from { opacity:0; transform:translateX(12px); } to { opacity:1; transform:none; } }
+  #admin-nav button::before { content: attr(data-icon); flex-shrink:0; width:28px; height:28px; display:grid; place-items:center; border-radius:9px; background:#f1f4fa; font-size:15px; transition: transform .3s ease, background .3s ease; }
+  #admin-nav button::after { content:""; position:absolute; top:0; bottom:0; right:0; width:45%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-250%); pointer-events:none; }
+  #admin-nav button:hover { transform: translateX(-4px); border-color:#C9A227; background: linear-gradient(90deg,#fdfaf0,#fff); box-shadow:0 8px 18px rgba(20,39,70,.12); }
+  #admin-nav button:hover::before { transform: scale(1.12) rotate(-6deg); background:#fbf3d6; }
+  #admin-nav button:hover::after { transform: translateX(250%); transition: transform .9s ease; }
+  #admin-nav button:active { transform: scale(.98); }
+  #admin-nav button.active { background: linear-gradient(120deg,#1F3864,#2e5aa0); color:#fff; border-color:transparent; box-shadow: 0 10px 22px rgba(31,56,100,.35), inset -4px 0 0 #C9A227; }
+  #admin-nav button.active::before { background: rgba(255,255,255,.2); }
+  #admin-nav button:focus-visible { outline:3px solid rgba(201,162,39,.5); outline-offset:2px; }
+  @media (min-width: 1000px) {
+    #admin-panel { display:grid; grid-template-columns: 230px 1fr; column-gap:26px; align-items:start; }
+    #admin-panel > * { grid-column: 2; min-width: 0; }
+    #admin-panel > #admin-nav { grid-column:1; grid-row:1 / span 90; position:sticky; top:96px; flex-direction:column; flex-wrap:nowrap; margin:0; max-height:calc(100vh - 120px); overflow:auto; }
+    #admin-panel > #admin-nav button { width:100%; }
+  }
+  @media (max-width: 999px) {
+    #admin-nav { flex-wrap:nowrap; overflow-x:auto; padding:10px; border-radius:14px; }
+    #admin-nav .admin-nav-title { display:none; }
+    #admin-nav button { flex:0 0 auto; }
+  }
 </style>
 </head>
 <body>
@@ -754,7 +787,9 @@
         <form id="booking-form" style="display: grid; gap: 14px;">
           <input type="text" name="name" placeholder="الاسم" required>
           <input type="tel" name="phone" placeholder="رقم الهاتف" required>
-          <select name="test" id="booking-test" required></select>
+          <p style="margin:0;color:#1d2433;font-weight:700;">اختر الفحوصات المطلوبة (يمكن اختيار أكثر من فحص):</p>
+          <div id="booking-test" class="booking-tests"></div>
+          <div id="booking-total" style="font-weight:700;color:#1F3864;min-height:24px;"></div>
           
           <input type="text" name="time" placeholder="الوقت المفضل (مثال: 10 صباحاً)">
           <button class="btn btn-navy" type="submit" style="justify-self: start;">إرسال طلب الحجز</button>
@@ -786,7 +821,7 @@
         <h2>الأسئلة الشائعة</h2>
         <div class="bar"></div>
       </div>
-      <div class="card" style="max-width: 760px; margin: 0 auto;">
+      <div class="card" style="max-width: 760px; margin: 0 auto;"><div id="faq-list-ar">
         <h3>ما ساعات العمل؟</h3>
         <p>من الثامنة صباحاً حتى التاسعة والنصف مساءً.</p>
         <h3 style="margin-top: 20px;">كيف أستلم النتيجة؟</h3>
@@ -802,7 +837,7 @@
         <h3 style="margin-top: 20px;">هل نتيجة التحليل تكفي للتشخيص؟</h3>
         <p>نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.</p>
         <h3 style="margin-top: 20px;">هل بياناتي وتقييماتي محمية؟</h3>
-        <p>نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.</p>
+        <p>نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.</p></div>
       </div>
     </div>
   </section>
@@ -814,7 +849,7 @@
         <div class="bar"></div>
         <p>معلومات مبسطة لمساعدتك على فهم فحوصاتك. المقالات لا تغني عن استشارة الطبيب</p>
       </div>
-      <div class="offers">
+      <div class="offers" id="articles-list">
         <a class="offer" href="#article-blood-sugar-test"><span class="tag">مقال</span><h3>فحص السكر: أنواعه وكيف تستعد له</h3><p>شرح مبسط لأنواع فحوص السكر وتحضيراتها.</p><div class="valid">اقرأ المقال ←</div></a>
         <a class="offer" href="#article-cbc-test"><span class="tag">مقال</span><h3>تعداد الدم الكامل: ماذا يخبرنا؟</h3><p>مكونات الدم وأسباب طلب هذا الفحص وكيف تفهم نتيجته.</p><div class="valid">اقرأ المقال ←</div></a>
         <a class="offer" href="#article-prepare-for-lab-test"><span class="tag">مقال</span><h3>دليلك للاستعداد للتحاليل الطبية</h3><p>خطوات بسيطة قبل الفحص لتحصل على نتيجة دقيقة.</p><div class="valid">اقرأ المقال ←</div></a>
@@ -891,7 +926,7 @@
         <p style="color: rgba(255,255,255,.75);">نسعد بخدمتك واستفساراتك في أي وقت</p>
       </div>
       <div class="contact-grid">
-        <div>
+        <div id="contact-left-ar">
           <div class="info-item"><div class="ico">📞</div><div><strong>الهاتف</strong><a href="tel:0124891460">0124891460</a><br><a href="tel:0906686691">0906686691</a><br><a href="tel:0901133700">0901133700</a> <a href="https://wa.me/249901133700" target="_blank" rel="noopener" style="display:inline-block; margin-inline-start:8px; background:#25D366; color:#fff; padding:2px 12px; border-radius:999px; font-size:14px; font-weight:700; direction:rtl; unicode-bidi:normal;">💬 واتساب</a></div></div>
           <div class="info-item"><div class="ico">📍</div><div><strong>العنوان</strong><span>الجمهورية - القضارف</span></div></div>
           <div class="info-item"><div class="ico">🕒</div><div><strong>ساعات العمل</strong><span>من الثامنة صباحاً حتى التاسعة والنصف مساءً</span></div></div>
@@ -952,15 +987,30 @@
   </div>
 
   <div id="admin-panel" hidden>
+    <nav id="admin-nav">
+      <div class="admin-nav-title">الأقسام</div>
+      <button type="button" data-nav="tests" data-icon="🧪">الفحوصات</button>
+      <button type="button" data-nav="offers" data-icon="🎁">العروض</button>
+      <button type="button" data-nav="info" data-icon="🏥">معلومات المعمل</button>
+      <button type="button" data-nav="faq" data-icon="❓">الأسئلة الشائعة</button>
+      <button type="button" data-nav="articles" data-icon="📚">المقالات</button>
+      <button type="button" data-nav="reviews" data-icon="⭐">التقييمات والتعليقات</button>
+      <button type="button" data-nav="messages" data-icon="✉️">الرسائل والطلبات</button>
+      <button type="button" data-nav="admins" data-icon="👥">المشرفون</button>
+      <button type="button" data-nav="pharmacy" data-icon="💊">أسعار الصيدلية ↗</button>
+      <button type="button" data-nav="results" data-icon="🧾">صفحة النتائج والطباعة ↗</button>
+      <button type="button" id="enable-alerts" data-icon="🔔">تفعيل تنبيهات المتصفح</button>
+    </nav>
+    <div id="new-msg-banner" hidden style="position:fixed;top:90px;left:50%;transform:translateX(-50%);background:#C9A227;color:#142746;padding:12px 20px;border-radius:12px;font-weight:700;z-index:999;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer;max-width:90%;"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
       <h2 style="color:#1F3864;">إدارة الفحوصات</h2>
       <button id="logout-btn" class="btn btn-navy" type="button">تسجيل الخروج</button>
     </div>
-    <div id="seed-box" class="card" hidden style="margin-bottom:20px;">
+    <div id="seed-box" class="card sec-tests" hidden style="margin-bottom:20px;">
       <p>نقل الفحوصات الأساسية (الـ18) إلى قاعدة البيانات. آمن للضغط أكثر من مرة، لأنه لا يكرر الفحص.</p>
       <button id="seed-btn" class="btn btn-gold" type="button">نقل الفحوصات الحالية</button>
     </div>
-    <div class="card" style="margin-bottom:24px;">
+    <div class="card sec-tests" style="margin-bottom:24px;">
       <h3>إضافة فحص جديد</h3>
       <form id="test-form" style="margin-top:12px;">
         <input type="text" name="name" placeholder="اسم الفحص بالعربية" required>
@@ -969,13 +1019,148 @@
         <input type="text" name="icon" placeholder="أيقونة (إيموجي)" value="🧪" required>
         <textarea name="desc" placeholder="وصف مختصر للفحص" rows="3" required></textarea>
         <select name="available"><option value="true">متوفر</option><option value="false">غير متوفر حالياً</option></select>
-        <button class="btn btn-navy" type="submit">إضافة الفحص</button>
+        <button id="test-submit" class="btn btn-navy" type="submit">إضافة الفحص</button>
+        <button id="test-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
       <div id="test-msg" class="msg"></div>
     </div>
-    <div class="card">
+    <div class="card sec-tests">
       <h3>الفحوصات الحالية</h3>
       <div id="admin-tests" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card sec-offers" style="margin-top:24px;margin-bottom:24px;">
+      <h3>إضافة عرض جديد</h3>
+      <form id="offer-form" style="margin-top:12px;">
+        <select name="type"><option value="offer">عرض</option><option value="discount">تخفيض</option><option value="new">جديد</option></select>
+        <input type="text" name="title" placeholder="عنوان العرض" required>
+        <textarea name="desc" placeholder="تفاصيل العرض" rows="3" required></textarea>
+        <input type="text" name="valid" placeholder="مدة العرض (مثال: حتى 31 ديسمبر 2026)">
+        <select name="active"><option value="true">ظاهر في الموقع</option><option value="false">مخفي</option></select>
+        <button id="offer-submit" class="btn btn-navy" type="submit">إضافة العرض</button>
+        <button id="offer-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
+      </form>
+      <div id="offer-msg" class="msg"></div>
+    </div>
+    <div class="card sec-offers" style="margin-bottom:24px;">
+      <h3>العروض الحالية</h3>
+      <div id="admin-offers" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card sec-info" style="margin-bottom:24px;">
+      <h3>معلومات المعمل</h3>
+      <p style="color:#5b6474;margin-top:8px;">تظهر هذه البيانات في قسم "اتصل بنا" بالعربية والإنجليزية.</p>
+      <form id="info-form" style="margin-top:12px;">
+        <input type="text" name="phone1" placeholder="الهاتف الأول" required>
+        <input type="text" name="phone2" placeholder="الهاتف الثاني">
+        <input type="text" name="phone3" placeholder="الهاتف الثالث">
+        <input type="text" name="whatsapp" placeholder="رقم واتساب بالصيغة الدولية (مثال: 249901133700)" required>
+        <input type="text" name="address_ar" placeholder="العنوان بالعربية" required>
+        <input type="text" name="address_en" placeholder="العنوان بالإنجليزية" required>
+        <input type="text" name="hours_ar" placeholder="ساعات العمل بالعربية" required>
+        <input type="text" name="hours_en" placeholder="ساعات العمل بالإنجليزية" required>
+        <input type="url" name="facebook" placeholder="رابط صفحة الفيسبوك" required>
+        <input type="text" name="lat" placeholder="خط العرض (مثال: 14.0641138)" required>
+        <input type="text" name="lng" placeholder="خط الطول (مثال: 35.3905557)" required>
+        <button class="btn btn-navy" type="submit">حفظ معلومات المعمل</button>
+      </form>
+      <div id="info-msg" class="msg"></div>
+    </div>
+    <div class="card sec-faq" style="margin-bottom:24px;">
+      <h3>الأسئلة الشائعة</h3>
+      <p style="color:#5b6474;margin-top:8px;">تظهر الأسئلة في قسم الأسئلة الشائعة بالعربية والإنجليزية. يمكنك نقل الأسئلة الحالية إلى قاعدة البيانات ثم تعديلها بالحذف والإضافة.</p>
+      <button id="faq-seed-btn" class="btn btn-gold" type="button" style="margin-top:8px;">نقل الأسئلة الحالية</button>
+      <form id="faq-form" style="margin-top:14px;">
+        <input type="text" name="q_ar" placeholder="السؤال بالعربية" required>
+        <textarea name="a_ar" placeholder="الجواب بالعربية" rows="2" required></textarea>
+        <input type="text" name="q_en" placeholder="السؤال بالإنجليزية" required>
+        <textarea name="a_en" placeholder="الجواب بالإنجليزية" rows="2" required></textarea>
+        <button id="faq-submit" class="btn btn-navy" type="submit">إضافة السؤال</button>
+        <button id="faq-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
+      </form>
+      <div id="faq-msg" class="msg"></div>
+      <div id="admin-faqs" style="margin-top:14px;"></div>
+    </div>
+    <div class="card sec-articles" style="margin-bottom:24px;">
+      <h3>المقالات</h3>
+      <p style="color:#5b6474;margin-top:8px;">تظهر المقالات المنشورة في قسم المقالات وصفحة "كل المقالات". الكتابة: اكتب فقرات مفصولة بسطر فارغ، وابدأ السطر بـ ## لعنوان فرعي، أو بـ - لقائمة نقاط.</p>
+      <button id="articles-seed-btn" class="btn btn-gold" type="button" style="margin-top:8px;">نقل المقالات الحالية</button>
+      <form id="article-form" style="margin-top:14px;">
+        <input type="text" name="title" placeholder="عنوان المقال" required>
+        <input type="text" name="desc" placeholder="وصف قصير يظهر في البطاقة" required>
+        <textarea name="body" placeholder="نص المقال بالعربية" rows="10" required></textarea>
+        <input type="text" name="title_en" placeholder="Article title in English (اختياري)">
+        <input type="text" name="desc_en" placeholder="Short description in English (اختياري)">
+        <textarea name="body_en" placeholder="Article text in English (اختياري). Same rules: blank line between paragraphs, ## for headings, - for lists" rows="8"></textarea>
+        <input type="url" name="pdf" placeholder="رابط ملف PDF للتحميل (اختياري)">
+        <select name="published"><option value="true">منشور</option><option value="false">مسودة (مخفي)</option></select>
+        <button id="article-submit" class="btn btn-navy" type="submit">إضافة المقال</button>
+        <button id="article-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
+      </form>
+      <div id="article-msg" class="msg"></div>
+      <div id="admin-articles" style="margin-top:14px;"></div>
+    </div>
+    <div class="card sec-reviews" style="margin-bottom:24px;">
+      <h3>التقييمات وتعليقات القراء</h3>
+      <p style="color:#5b6474;margin-top:8px;">التقييمات والتعليقات الجديدة تظهر هنا بانتظار المراجعة. لا يظهر أي منها للزوار قبل أن تقبله.</p>
+      <div id="admin-reviews" style="margin-top:10px;"></div>
+    </div>
+    <div class="card sec-messages" style="margin-bottom:24px;">
+      <h3>الرسائل والطلبات</h3>
+      <p style="color:#5b6474;margin-top:8px;">طلبات الحجز والاستفسارات والشكاوى التي تصل من الموقع.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+        <select id="msg-filter" style="width:auto;">
+          <option value="all">الكل</option>
+          <option value="booking">طلبات الحجز</option>
+          <option value="inquiry">الاستفسارات</option>
+          <option value="complaint">الشكاوى</option>
+        </select>
+        <select id="msg-status" style="width:auto;">
+          <option value="new">الجديدة فقط</option>
+          <option value="all">الكل</option>
+          <option value="done">تم التعامل معها</option>
+        </select>
+      </div>
+      <div id="admin-messages"></div>
+    </div>
+    <div class="card sec-pharmacy" style="margin-bottom:24px;">
+      <h3>أسعار الصيدلية</h3>
+      <p style="color:#5b6474;margin-top:8px;">الأسعار تظهر للعمال في صفحة البحث، وتُحدَّث من هنا فقط. عند الدخول بحساب المشرف تظهر أدوات التحديث كاملة في صفحة الأسعار.</p>
+      <div class="stats-row" style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;">
+        <div style="flex:1;min-width:150px;background:#f3f6fb;border-radius:12px;padding:12px;"><b id="ph-companies" style="font-size:1.4rem;color:#1F3864;">—</b><div class="muted">الشركات</div></div>
+        <div style="flex:1;min-width:150px;background:#f3f6fb;border-radius:12px;padding:12px;"><b id="ph-drugs" style="font-size:1.4rem;color:#1F3864;">—</b><div class="muted">الأدوية</div></div>
+        <div style="flex:1;min-width:150px;background:#f3f6fb;border-radius:12px;padding:12px;"><b id="ph-last" style="font-size:1.1rem;color:#1F3864;">—</b><div class="muted">آخر تحديث</div></div>
+      </div>
+      <a class="btn gold" href="../pharmacy-prices/">فتح صفحة الأسعار</a>
+      <a class="btn light" href="../pharmacy-prices/" style="margin-inline-start:8px;">رابط الزيارة للعمال</a>
+    </div>
+    <div class="card sec-admins" style="margin-bottom:24px;">
+      <h3>المشرفون</h3>
+      <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
+      <div style="margin-top:12px;padding:12px;border-radius:10px;background:#f3f6fb;">
+        <b>اسمي في التقارير (Referred By)</b>
+        <div class="muted" style="margin:4px 0 8px;">يُكتب تلقائياً في خانة "محال من" عند إضافة مريض جديد. مثال: Dr/Mohamed</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="owner-name" type="text" placeholder="Dr/Mohamed" style="margin:0;flex:1;min-width:200px;"><button id="owner-name-save" class="btn btn-navy" type="button">حفظ اسمي</button></div>
+        <div id="owner-name-msg" class="muted"></div>
+      </div>
+      <form id="admin-form" style="margin-top:12px;">
+        <input type="text" name="uid" placeholder="UID للمشرف" required>
+        <input type="email" name="email" placeholder="بريد المشرف" required>
+        <input type="text" name="dname" placeholder="الاسم في التقارير (مثال: Dr/ Abubakar siddiq)">
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_tests"> إدارة الفحوصات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_offers"> إدارة العروض</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_info"> معلومات المعمل</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_faq"> الأسئلة الشائعة</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_articles"> المقالات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_reviews"> التقييمات والتعليقات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_messages"> الرسائل والطلبات</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_results"> النتائج والطباعة</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_pharmacy"> أسعار الصيدلية</label>
+        <button id="admin-submit" class="btn btn-navy" type="submit">حفظ المشرف</button>
+        <button id="admin-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
+      </form>
+      <div id="admin-msg" class="msg"></div>
+      <div id="admins-list" style="margin-top:14px;"></div>
     </div>
   </div>
 </div></main>
@@ -1054,7 +1239,7 @@
   <section id="en-articles" class="alt">
     <div class="container">
       <div class="section-title"><h2>Health Awareness Articles</h2><div class="bar"></div><p>Simple medical information. Articles do not replace a doctor's advice</p></div>
-      <div class="offers">
+      <div class="offers" id="en-articles-list">
         <a class="offer" href="#en-article-blood-sugar-test"><span class="tag">Article</span><h3>Blood Sugar Tests: Types and How to Prepare</h3><p>A simple guide to the main blood sugar tests, why they are ordered, and how to prepare for them.</p><div class="valid">Read article →</div></a>
         <a class="offer" href="#en-article-cbc-test"><span class="tag">Article</span><h3>Complete Blood Count (CBC): What Does It Tell Us?</h3><p>The parts of the blood measured by a complete blood count, why it is ordered, and how to understand the result in general terms.</p><div class="valid">Read article →</div></a>
         <a class="offer" href="#en-article-prepare-for-lab-test"><span class="tag">Article</span><h3>Your Guide to Preparing for Lab Tests</h3><p>Simple steps before a lab test that help you get an accurate and reliable result.</p><div class="valid">Read article →</div></a>
@@ -1120,7 +1305,7 @@
   <section id="en-faq">
     <div class="container">
       <div class="section-title"><h2>Frequently Asked Questions</h2><div class="bar"></div></div>
-      <div class="card" style="max-width: 760px; margin: 0 auto;">
+      <div class="card" style="max-width: 760px; margin: 0 auto;"><div id="faq-list-en">
         <h3>What are your working hours?</h3><p>Every day from 8:00 AM to 9:30 PM.</p>
 <h3 style="margin-top:20px;">How do I get my results?</h3><p>You can collect a printed copy from the lab, or receive a PDF via WhatsApp.</p>
 <h3 style="margin-top:20px;">Do I need an appointment?</h3><p>You can book through the form on this page, on WhatsApp, or by calling us.</p>
@@ -1128,7 +1313,7 @@
 <h3 style="margin-top:20px;">Can I book on WhatsApp?</h3><p>Yes, send your booking request on WhatsApp at +249 901 133 700.</p>
 <h3 style="margin-top:20px;">Do some tests require fasting?</h3><p>Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit.</p>
 <h3 style="margin-top:20px;">Is a test result enough for a diagnosis?</h3><p>A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed.</p>
-<h3 style="margin-top:20px;">Is my information and feedback protected?</h3><p>Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results.</p>
+<h3 style="margin-top:20px;">Is my information and feedback protected?</h3><p>Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results.</p></div>
       </div>
     </div>
   </section>
@@ -1137,7 +1322,7 @@
     <div class="container">
       <div class="section-title"><h2>Contact Us</h2><div class="bar"></div></div>
       <div class="contact-grid">
-        <div>
+        <div id="contact-left-en">
           <div class="info-item"><div class="ico">📞</div><div><strong>Phone</strong><a href="tel:0124891460">0124891460</a><br><a href="tel:0906686691">0906686691</a><br><a href="tel:0901133700">0901133700</a></div></div>
           <div class="info-item"><div class="ico">💬</div><div><strong>WhatsApp</strong><a href="https://wa.me/249901133700" target="_blank" rel="noopener">+249 901 133 700</a></div></div>
           <div class="info-item"><div class="ico">📍</div><div><strong>Address</strong><span>Al-Jumhuriya District, Al Qadarif, Sudan</span></div></div>
@@ -1585,22 +1770,18 @@
   }
 
   async function sendForm(form, subject, box) {
-    const text = fieldsText(form);
-    if (FORM_ENDPOINT) {
-      try {
-        const r = await fetch(FORM_ENDPOINT, {
-          method: "POST",
-          headers: { Accept: "application/json" },
-          body: new FormData(form)
-        });
-        if (r.ok) {
-          form.reset();
-          box.innerHTML = '<div class="sent">تم إرسال رسالتك بنجاح، شكراً لك.</div>';
-          return;
-        }
-      } catch (e) { /* ينتقل إلى الخطة البديلة */ }
+    const en = !!form.closest("#view-en");
+    if (form.id === "booking-form" && !form.querySelector('input[name="test"]:checked')) {
+      box.innerHTML = '<div class="msg" style="color:#b3261e;">اختر فحصاً واحداً على الأقل.</div>';
+      return;
     }
-    showFallback(box, subject, text);
+    try {
+      await window.saveMessage(form);
+      form.reset();
+      box.innerHTML = '<div class="sent">' + (en ? "Thank you, your message was sent." : "تم إرسال رسالتك بنجاح، شكراً لك.") + '</div>';
+    } catch (e) {
+      box.innerHTML = '<div class="msg" style="color:#b3261e;">' + (en ? "Could not send your message. Please try again or contact us on WhatsApp." : "تعذّر الإرسال، حاول مرة أخرى أو تواصل معنا عبر واتساب.") + '</div>';
+    }
   }
 
   document.getElementById("complaint-form").addEventListener("submit", e => {
@@ -1642,30 +1823,29 @@
         </div>`).join("");
     }
   })();
-  document.getElementById("en-review-form").addEventListener("submit", e => {
-    e.preventDefault();
-    sendForm(e.target, "New review - Radwan Lab", document.getElementById("en-review-result"));
-  });
-  document.getElementById("review-form").addEventListener("submit", e => {
-    e.preventDefault();
-    sendForm(e.target, "تقييم جديد - معمل الرضوان", document.getElementById("review-result"));
-  });
+
+
   /* ===== الحجز ===== */
   const bookingSelect = document.getElementById("booking-test");
-  bookingSelect.innerHTML = '<option value="">اختر الفحص</option>' + TESTS.map(t => '<option>' + t.name + '</option>').join("");
+  function bookingTotal() {
+    let sum = 0;
+    document.querySelectorAll('#booking-form input[name="test"]:checked').forEach(c => sum += Number(c.dataset.price || 0));
+    return sum;
+  }
+  function updateBookingTotal() {
+    const sum = bookingTotal();
+    document.getElementById("booking-total").textContent = sum ? "المجموع التقديري: " + sum.toLocaleString("en-US") + " جنيه" : "";
+  }
+  function renderBookingTests() {
+    bookingSelect.innerHTML = TESTS.map((t, i) =>
+      `<label><input type="checkbox" name="test" value="${t.name}" data-price="${String(t.price || "").replace(/\D/g, "")}"> <span>${t.name}</span></label>`).join("");
+    updateBookingTotal();
+  }
+  bookingSelect.addEventListener("change", updateBookingTotal);
+  renderBookingTests();
   document.getElementById("booking-form").addEventListener("submit", e => {
     e.preventDefault();
     sendForm(e.target, "حجز موعد جديد - معمل الرضوان", document.getElementById("booking-result"));
-    const fd = new FormData(e.target);
-    const msg = [
-      "طلب حجز موعد جديد - معمل الرضوان",
-      "الاسم: " + fd.get("name"),
-      "الهاتف: " + fd.get("phone"),
-      "الفحص: " + fd.get("test"),
-      
-      "الوقت المفضل: " + (fd.get("time") || "غير محدد")
-    ].join("\n");
-    window.open("https://wa.me/249901133700?text=" + encodeURIComponent(msg), "_blank", "noopener");
   });
   /* ===== التوجيه داخل الملف الواحد (عربي / إنجليزي / مقالات) ===== */
   const HOME_TITLE = document.title;
@@ -1694,7 +1874,7 @@
     document.getElementById("en-menu").classList.remove("open");
     toggleDrawer(false);
     const h = decodeURIComponent(location.hash.slice(1));
-    if (h === "admin") { showView("admin"); setLang("ar"); document.title = "لوحة الإدارة | معمل الرضوان"; window.scrollTo(0, 0); return; }
+    if (window.ADMIN_PAGE || h === "admin") { showView("admin"); setLang("ar"); document.title = "لوحة الإدارة | معمل الرضوان"; window.scrollTo(0, 0); return; }
     const isEnArticle = h.startsWith("en-article-") || h === "en-blog" || h === "en-privacy";
     const isArArticle = h.startsWith("article-") || h === "blog" || h === "privacy";
     if (isEnArticle || isArArticle) {
@@ -1760,27 +1940,18 @@
             <p style="margin:0;"><strong>كيف تجاوزها:</strong> ${c.solution}</p>
           </div>`).join("");
   }
-  document.addEventListener("submit", e => {
-    if (e.target.id !== "comment-form") return;
-    e.preventDefault();
-    sendForm(e.target, "تجربة قارئ على مقال الصحة النفسية", document.getElementById("comment-result"));
-  });
+
   window.addEventListener("hashchange", route);
   /* عند فتح الرابط: ابدأ دائماً من أعلى الصفحة، ما عدا صفحات المقالات والنسخة الإنجليزية */
   history.scrollRestoration = "manual";
-  const keepHash = /^#(article-|blog|en)/.test(location.hash);
+  const keepHash = /^#(article-|blog|en|admin)/.test(location.hash);
   if (location.hash && !keepHash) history.replaceState(null, "", location.pathname + location.search);
   route();
   if (!keepHash) window.scrollTo({ top: 0, behavior: "instant" });
 
-  document.getElementById("en-contact-form").addEventListener("submit", async e => {
+  document.getElementById("en-contact-form").addEventListener("submit", e => {
     e.preventDefault();
-    const f = e.target, box = document.getElementById("en-result");
-    try {
-      const r = await fetch(FORM_ENDPOINT, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(f) });
-      if (r.ok) { f.reset(); box.textContent = "Thank you, your message was sent."; return; }
-    } catch (err) {}
-    box.textContent = "Could not send your message. Please call us or message us on WhatsApp.";
+    sendForm(e.target, "New inquiry - Radwan Lab", document.getElementById("en-result"));
   });
   /* ===== تأثير الظهور عند التمرير ===== */
   const revealTargets = document.querySelectorAll("section .section-title, .card, .service, .offer, .value, .info-item, .empty");
@@ -1845,7 +2016,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
@@ -1861,8 +2032,10 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let showAllAdminTests = false;
+  const showMsg = (id, ok, text) => { $(id).style.color = ok ? "#1F3864" : "#b3261e"; $(id).textContent = text; };
 
-  /* ---- Visitors: load the test list from the database (falls back to the built-in list) ---- */
+  /* ================= Visitors ================= */
   async function loadPublicTests() {
     const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
     if (snap.empty) return;
@@ -1870,15 +2043,371 @@
     TESTS.length = 0;
     list.forEach(t => TESTS.push(t));
     renderServices();
+    renderBookingTests();
   }
+
+  async function loadPublicOffers() {
+    const snap = await getDocs(query(collection(db, "offers"), orderBy("order")));
+    if (snap.empty) return;
+    const list = snap.docs.map(d => d.data()).filter(o => o.active !== false);
+    const el = $("offers-list");
+    if (list.length === 0) {
+      el.innerHTML = '<div class="empty" style="grid-column: 1 / -1;">ترقبوا العروض قريباً ✨</div>';
+      return;
+    }
+    el.innerHTML = list.map(o => `
+      <div class="offer">
+        <span class="tag">${TYPE_LABEL[o.type] || "عرض"}</span>
+        <h3>${esc(o.title)}</h3>
+        <p>${esc(o.desc)}</p>
+        ${o.valid ? `<div class="valid">${esc(o.valid)}</div>` : ""}
+      </div>`).join("");
+  }
+
+  /* ----- Contact info: defaults are the values already shown on the site ----- */
+  const CONTACT_DEFAULTS = {
+    phones: ["0124891460", "0906686691", "0901133700"],
+    whatsapp: "249901133700",
+    address_ar: "الجمهورية - القضارف",
+    address_en: "Al-Jumhuriya District, Al Qadarif, Sudan",
+    hours_ar: "من الثامنة صباحاً حتى التاسعة والنصف مساءً",
+    hours_en: "Daily, 8:00 AM to 9:30 PM",
+    facebook: "https://www.facebook.com/share/18t5n8daZc/",
+    lat: 14.0641138,
+    lng: 35.3905557
+  };
+
+  function renderContact(c) {
+    const phones = (c.phones || []).filter(Boolean);
+    const phonesHtml = phones.map(p => `<a href="tel:${esc(p)}">${esc(p)}</a>`).join("<br>");
+    const lat = Number(c.lat), lng = Number(c.lng);
+    const mapSrc = `https://www.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
+    const dirs = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    const wa = esc(String(c.whatsapp || "").replace(/\D/g, ""));
+    const waStyle = 'target="_blank" rel="noopener" style="display:inline-block; margin-inline-start:8px; background:#25D366; color:#fff; padding:2px 12px; border-radius:999px; font-size:14px; font-weight:700; direction:rtl; unicode-bidi:normal;"';
+
+    $("contact-left-ar").innerHTML = `
+          <div class="info-item"><div class="ico">📞</div><div><strong>الهاتف</strong>${phonesHtml} ${wa ? `<a href="https://wa.me/${wa}" ${waStyle}>💬 واتساب</a>` : ""}</div></div>
+          <div class="info-item"><div class="ico">📍</div><div><strong>العنوان</strong><span>${esc(c.address_ar)}</span></div></div>
+          <div class="info-item"><div class="ico">🕒</div><div><strong>ساعات العمل</strong><span>${esc(c.hours_ar)}</span></div></div>
+          <div class="info-item"><div class="ico">👍</div><div><strong>فيسبوك</strong><a href="${esc(c.facebook)}" target="_blank" rel="noopener">صفحتنا على فيسبوك</a></div></div>
+          <div style="margin-top:6px;">
+            <iframe src="${mapSrc}" title="موقع معمل الرضوان" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:260px;border:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.25);"></iframe>
+            <div style="text-align:center;margin-top:12px;"><a class="btn btn-gold" href="${dirs}" target="_blank" rel="noopener">📍 الاتجاهات إلى المعمل</a></div>
+          </div>`;
+
+    $("contact-left-en").innerHTML = `
+          <div class="info-item"><div class="ico">📞</div><div><strong>Phone</strong>${phonesHtml}</div></div>
+          ${wa ? `<div class="info-item"><div class="ico">💬</div><div><strong>WhatsApp</strong><a href="https://wa.me/${wa}" target="_blank" rel="noopener">+${wa}</a></div></div>` : ""}
+          <div class="info-item"><div class="ico">📍</div><div><strong>Address</strong><span>${esc(c.address_en)}</span></div></div>
+          <div class="info-item"><div class="ico">🕒</div><div><strong>Working hours</strong><span>${esc(c.hours_en)}</span></div></div>
+          <div class="info-item"><div class="ico">👍</div><div><strong>Facebook</strong><a href="${esc(c.facebook)}" target="_blank" rel="noopener">Visit our Facebook page</a></div></div>
+          <div style="margin-top:6px;">
+            <iframe src="${mapSrc}" title="Radwan Lab location" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:260px;border:0;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.25);"></iframe>
+            <div style="text-align:center;margin-top:12px;"><a class="btn btn-gold" href="${dirs}" target="_blank" rel="noopener">📍 Get directions</a></div>
+          </div>`;
+  }
+
+  async function loadPublicContact() {
+    const snap = await getDoc(doc(db, "settings", "contact"));
+    if (snap.exists()) {
+      const c = snap.data();
+      renderContact(c);
+      updateStructuredData(null, c);
+      const waNum = String(c.whatsapp || "").replace(/\D/g, "");
+      if (waNum) document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a => { a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + waNum); });
+    }
+  }
+
   loadPublicTests().catch(() => {});
+  loadPublicOffers().catch(() => {});
+  loadPublicContact().catch(() => {});
+  loadPublicFaq().catch(() => {});
+  loadPublicArticles().catch(() => {});
+  loadPublicReviews().catch(() => {});
 
-  /* ---- Admin: login and checks ---- */
-  async function isAdmin(user) {
-    const snap = await getDoc(doc(db, "Admin", user.uid));
-    return snap.exists();
+  /* ----- FAQ (visitors) ----- */
+  const FAQ_DEFAULTS = [{"q_ar": "ما ساعات العمل؟", "a_ar": "من الثامنة صباحاً حتى التاسعة والنصف مساءً.", "q_en": "What are your working hours?", "a_en": "Every day from 8:00 AM to 9:30 PM."}, {"q_ar": "كيف أستلم النتيجة؟", "a_ar": "يمكنك استلام النتيجة ورقياً من المعمل، أو عبر واتساب بصيغة PDF.", "q_en": "How do I get my results?", "a_en": "You can collect a printed copy from the lab, or receive a PDF via WhatsApp."}, {"q_ar": "هل أحتاج إلى حجز مسبق؟", "a_ar": "يمكنك الحجز من خلال نموذج الحجز في هذه الصفحة، أو بالاتصال بنا مباشرة.", "q_en": "Do I need an appointment?", "a_en": "You can book through the form on this page, on WhatsApp, or by calling us."}, {"q_ar": "هل تختلف تعليمات الفحوصات؟", "a_ar": "نعم، بعض الفحوصات تحتاج إلى تحضير خاص قبل الحضور، لذا يُنصح بالتواصل معنا للتأكد من التعليمات الخاصة بالفحص المطلوب.", "q_en": "Do some tests need preparation?", "a_en": "Yes. Some tests need special preparation, such as fasting. Please contact us to confirm the instructions for your test."}, {"q_ar": "هل يمكنني الحجز عبر واتساب؟", "a_ar": "نعم، أرسل طلب الحجز عبر واتساب على الرقم 0901133700 أو من نموذج الحجز في هذه الصفحة.", "q_en": "Can I book on WhatsApp?", "a_en": "Yes, send your booking request on WhatsApp at +249 901 133 700."}, {"q_ar": "هل تحتاج بعض الفحوصات إلى صيام؟", "a_ar": "نعم، مثل فحص السكر الصائم. تختلف التعليمات حسب الفحص، فاطلع على المقالات التوعوية أو تواصل معنا قبل الحضور.", "q_en": "Do some tests require fasting?", "a_en": "Yes, for example the fasting blood sugar test. Instructions vary by test, so check with us before your visit."}, {"q_ar": "هل نتيجة التحليل تكفي للتشخيص؟", "a_ar": "نتيجة التحليل معلومة مهمة للطبيب، لكن التشخيص يعتمد على تقييمه السريري وعلى نتائج فحوصات أخرى عند الحاجة.", "q_en": "Is a test result enough for a diagnosis?", "a_en": "A result is an important input for your doctor, but diagnosis depends on clinical assessment and other tests when needed."}, {"q_ar": "هل بياناتي وتقييماتي محمية؟", "a_ar": "نعم. لا نعرض أي تقييم إلا بموافقتك الصريحة، ولا نكشف اسمك الكامل أو بياناتك الشخصية أو نتائجك.", "q_en": "Is my information and feedback protected?", "a_en": "Yes. We do not publish any feedback without your explicit consent, and we never disclose your full name, personal details or results."}];
+  /* Keeps the search-engine data in the page in line with the database */
+  function updateStructuredData(faqs, contact) {
+    const s = document.querySelector('script[type="application/ld+json"]');
+    if (!s) return;
+    let data;
+    try { data = JSON.parse(s.textContent); } catch (e) { return; }
+    const graph = data["@graph"] || [];
+    const biz = graph.find(g => g["@type"] === "MedicalBusiness");
+    const faq = graph.find(g => g["@type"] === "FAQPage");
+    if (faqs && faq) {
+      faq.mainEntity = faqs.map(f => ({ "@type": "Question", name: f.q_ar, acceptedAnswer: { "@type": "Answer", text: f.a_ar } }));
+    }
+    if (contact && biz) {
+      biz.telephone = (contact.phones || []).map(p => "+249" + String(p).replace(/^0/, ""));
+      biz.address = { "@type": "PostalAddress", streetAddress: contact.address_ar, addressCountry: "SD" };
+      biz.geo = { "@type": "GeoCoordinates", latitude: Number(contact.lat), longitude: Number(contact.lng) };
+    }
+    s.textContent = JSON.stringify(data, null, 2);
   }
 
+  function renderFaq(items) {
+    const h = (q, first) => `<h3${first ? "" : ' style="margin-top: 20px;"'}>${esc(q)}</h3>`;
+    $("faq-list-ar").innerHTML = items.map((f, i) => h(f.q_ar, i === 0) + `<p>${esc(f.a_ar)}</p>`).join("");
+    $("faq-list-en").innerHTML = items.map((f, i) => h(f.q_en, i === 0) + `<p>${esc(f.a_en)}</p>`).join("");
+  }
+  async function loadPublicFaq() {
+    const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
+    if (snap.empty) return;
+    const items = snap.docs.map(d => d.data());
+    renderFaq(items);
+    updateStructuredData(items, null);
+  }
+
+  /* ----- Articles (visitors) ----- */
+  function articleBody(text) {
+    const out = [];
+    let list = null;
+    for (const raw of String(text).split(/\n/)) {
+      const line = raw.trim();
+      if (line.startsWith("- ")) {
+        if (!list) { list = []; out.push({ ul: list }); }
+        list.push(line.slice(2));
+        continue;
+      }
+      list = null;
+      if (!line) continue;
+      if (line.startsWith("## ")) out.push({ h2: line.slice(3) });
+      else out.push({ p: line });
+    }
+    return out.map(b => b.h2 ? `<h2>${esc(b.h2)}</h2>` : b.ul ? `<ul>${b.ul.map(li => `<li>${esc(li)}</li>`).join("")}</ul>` : `<p>${esc(b.p)}</p>`).join("");
+  }
+
+  function articleInner(a) {
+    if (a.html) return a.html;
+    const pdf = a.pdf ? `<p><a class="cta" href="${esc(a.pdf)}" target="_blank" rel="noopener" style="background:#C9A227;color:#142746;">📄 تحميل المقال كاملاً (PDF)</a></p>` : "";
+    return `<h1>${esc(a.title)}</h1><div class="meta">مقال توعوي · آخر تحديث ${esc(a.date || "")}</div>${pdf}${articleBody(a.body || "")}
+      <div class="notice"><strong>تنبيه توعوي:</strong> هذا المحتوى توعوي عام ولا يغني عن استشارة الطبيب. لا تبدأ علاجاً أو تغيّر دواءً بناءً على ما تقرأه هنا، وراجع طبيبك بشأن نتيجتك.</div>`;
+  }
+
+  function articleInnerEn(a) {
+    const pdf = a.pdf ? `<p><a class="cta" href="${esc(a.pdf)}" target="_blank" rel="noopener" style="background:#C9A227;color:#142746;">📄 Download the full article (PDF)</a></p>` : "";
+    return `<h1>${esc(a.title_en)}</h1><div class="meta">Health awareness article · Updated ${esc(a.date || "")}</div>${pdf}${articleBody(a.body_en || "")}
+      <div class="notice"><strong>Note:</strong> This content is for general awareness only and does not replace a doctor's advice. Do not start or change any treatment based on what you read here, and discuss your result with your doctor.</div>`;
+  }
+
+  async function loadPublicArticles() {
+    const snap = await getDocs(query(collection(db, "articles"), orderBy("order")));
+    if (snap.empty) return;
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.published !== false);
+
+    list.forEach(a => {
+      const old = document.getElementById("tpl-article-" + a.slug);
+      if (old) old.remove();
+      const tpl = document.createElement("template");
+      tpl.id = "tpl-article-" + a.slug;
+      tpl.innerHTML = articleInner(a);
+      document.body.appendChild(tpl);
+    });
+
+    const enList = list.filter(a => a.title_en || a.html_en);
+    enList.forEach(a => {
+      const old = document.getElementById("tpl-en-article-" + a.slug);
+      if (old) old.remove();
+      const tpl = document.createElement("template");
+      tpl.id = "tpl-en-article-" + a.slug;
+      tpl.innerHTML = a.html_en || articleInnerEn(a);
+      document.body.appendChild(tpl);
+    });
+    if (enList.length) {
+      $("en-articles-list").innerHTML = enList.map(a => `
+      <a class="offer" href="#en-article-${a.slug}"><span class="tag">Article</span><h3>${esc(a.title_en || a.title)}</h3><p>${esc(a.desc_en || a.desc)}</p><div class="valid">Read article →</div></a>`).join("");
+      document.getElementById("tpl-en-blog").innerHTML = `<h1>Health Awareness Articles</h1>
+      <div class="meta">Simple medical information. Articles do not replace a doctor's advice.</div>` +
+      enList.map(a => `<a class="card" href="#en-article-${a.slug}"><h2>${esc(a.title_en || a.title)}</h2><p>${esc(a.desc_en || a.desc)}</p></a>`).join("");
+    }
+
+    $("articles-list").innerHTML = list.map(a => `
+      <a class="offer" href="#article-${a.slug}"><span class="tag">مقال</span><h3>${esc(a.title)}</h3><p>${esc(a.desc)}</p><div class="valid">اقرأ المقال ←</div></a>`).join("");
+
+    document.getElementById("tpl-blog").innerHTML = `<h1>المقالات الطبية التوعوية</h1>
+      <div class="meta">معلومات مبسطة لمساعدتك على فهم فحوصاتك. لا تغني عن استشارة الطبيب.</div>` +
+      list.map(a => `<a class="card" href="#article-${a.slug}"><h2>${esc(a.title)}</h2><p>${esc(a.desc)}</p></a>`).join("");
+  }
+
+  /* ----- Reviews and comments (visitors) ----- */
+  async function loadPublicReviews() {
+    const snap = await getDocs(query(collection(db, "reviews"), where("status", "==", "approved")));
+    const items = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const reviews = items.filter(r => r.type === "review");
+    const comments = items.filter(r => r.type === "comment" && r.slug === "mental-health-workplace");
+
+    if (reviews.length) {
+      $("reviews-list").innerHTML = reviews.map(r => `
+        <div class="card">
+          <div style="color: var(--gold); font-size: 18px; letter-spacing: 2px;">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div>
+          <p style="margin: 10px 0; color: var(--text);">${esc(r.text)}</p>
+          <strong style="color: var(--navy);">${esc(r.name)}</strong>
+        </div>`).join("");
+      $("en-reviews-list").innerHTML = $("reviews-list").innerHTML;
+    }
+    ARTICLE_COMMENTS.length = 0;
+    comments.forEach(c => ARTICLE_COMMENTS.push({ name: c.name, problem: c.problem, solution: c.solution }));
+    if (location.hash === "#article-mental-health-workplace") renderArticleComments();
+  }
+
+  async function submitReview(e, boxId, okText) {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "reviews"), {
+        type: "review", name: f.name.value.trim(), rating: Number(f.rating.value),
+        text: f.comment.value.trim(), status: "pending", createdAt: Date.now()
+      });
+      f.reset();
+      showMsg(boxId, true, okText);
+    } catch (err) {
+      showMsg(boxId, false, "تعذّر الإرسال. حاول مرة أخرى بعد قليل.");
+    }
+  }
+  $("review-form").addEventListener("submit", e => submitReview(e, "review-result", "شكراً لك، تم استلام تقييمك وسيُنشر بعد مراجعته."));
+  $("en-review-form").addEventListener("submit", e => submitReview(e, "en-review-result", "Thank you, your review was received and will be published after review."));
+
+  document.addEventListener("submit", async e => {
+    if (e.target.id !== "comment-form") return;
+    e.preventDefault();
+    const f = e.target;
+    try {
+      await addDoc(collection(db, "reviews"), {
+        type: "comment", slug: "mental-health-workplace", name: f.name.value.trim(),
+        problem: f.problem.value.trim(), solution: f.solution.value.trim(), status: "pending", createdAt: Date.now()
+      });
+      f.reset();
+      showMsg("comment-result", true, "شكراً لمشاركتك، ستُنشر تجربتك بعد مراجعتها.");
+    } catch (err) {
+      showMsg("comment-result", false, "تعذّر الإرسال. حاول مرة أخرى بعد قليل.");
+    }
+  });
+
+  /* ----- Messages from the site (bookings, inquiries, complaints) ----- */
+  const MESSAGE_TYPE = { "booking-form": "booking", "inquiry-form": "inquiry", "complaint-form": "complaint", "en-contact-form": "inquiry" };
+  window.saveMessage = async form => {
+    const v = name => (form.elements[name] ? form.elements[name].value.trim() : "");
+    const data = {
+      type: MESSAGE_TYPE[form.id] || "inquiry",
+      lang: form.closest("#view-en") ? "en" : "ar",
+      name: v("name"), phone: v("phone"), message: v("message"),
+      status: "new", createdAt: Date.now()
+    };
+    if (form.id === "booking-form") {
+      const checked = [...form.querySelectorAll('input[name="test"]:checked')];
+      const total = checked.reduce((s, c) => s + Number(c.dataset.price || 0), 0);
+      data.test = checked.map(c => c.value).join("، ") + (total ? " — المجموع التقديري: " + total.toLocaleString("en-US") + " جنيه" : "");
+    }
+    if (form.elements["time"]) data.time = v("time");
+    if (form.elements["type"]) data.subtype = v("type");
+    await addDoc(collection(db, "messages"), data);
+  };
+
+  /* ----- Admin sidebar ----- */
+  document.querySelectorAll("#admin-nav button").forEach((b, i) => b.style.setProperty("--i", i));
+  /* highlight the section currently on screen */
+  (() => {
+    const links = [...document.querySelectorAll("#admin-nav [data-nav]")];
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const key = [...en.target.classList].find(c => c.startsWith("sec-"))?.slice(4);
+        links.forEach(b => b.classList.toggle("active", b.dataset.nav === key));
+      });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    document.querySelectorAll('[class*="sec-"]').forEach(el => io.observe(el));
+  })();
+  document.querySelectorAll("#admin-nav [data-nav]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.nav === "pharmacy") { window.location.href = "../pharmacy-prices/"; return; }
+    if (b.dataset.nav === "results") { window.location.href = "lab.html"; return; }
+    const el = document.querySelector(".sec-" + b.dataset.nav);
+    document.querySelectorAll("#admin-nav [data-nav]").forEach(x => x.classList.toggle("active", x === b));
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
+  /* ----- Alerts for new messages (free: works while the admin panel is open) ----- */
+  let alertsStarted = false, alertsReady = false;
+  function setNewCount(n) {
+    const base = document.title.replace(/^\(\d+\)\s/, "");
+    document.title = (n ? "(" + n + ") " : "") + base;
+    const b = document.querySelector('#admin-nav [data-nav="messages"]');
+    if (b) b.textContent = n ? "الرسائل والطلبات (" + n + ")" : "الرسائل والطلبات";
+  }
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.2;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.4);
+    } catch (e) {}
+  }
+  function showBanner(text) {
+    const el = $("new-msg-banner");
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.hidden = true; }, 20000);
+  }
+  function startMessageAlerts() {
+    if (alertsStarted) return;
+    alertsStarted = true;
+    onSnapshot(query(collection(db, "messages"), where("status", "==", "new")), snap => {
+      setNewCount(snap.size);
+      if (!alertsReady) { alertsReady = true; return; }
+      snap.docChanges().forEach(ch => {
+        if (ch.type !== "added") return;
+        const m = ch.doc.data();
+        const text = "رسالة جديدة: " + (m.name || "") + " (" + (MSG_LABEL[m.type] || "") + ")";
+        beep();
+        showBanner(text);
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("معمل الرضوان", { body: text });
+        }
+      });
+    });
+  }
+  $("new-msg-banner").addEventListener("click", () => {
+    $("new-msg-banner").hidden = true;
+    document.querySelector(".sec-messages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("enable-alerts").addEventListener("click", async () => {
+    if (!("Notification" in window)) { $("enable-alerts").textContent = "المتصفح لا يدعم التنبيهات"; return; }
+    const result = await Notification.requestPermission();
+    $("enable-alerts").textContent = result === "granted" ? "التنبيهات مفعّلة ✓" : "لم تُفعّل التنبيهات";
+  });
+
+  /* Owner's own name for reports */
+  $("owner-name-save").addEventListener("click", async () => {
+    const v = $("owner-name").value.trim();
+    try {
+      await updateDoc(doc(db, "Admin", auth.currentUser.uid), { displayName: v });
+      $("owner-name-msg").textContent = "تم حفظ اسمك في التقارير.";
+    } catch (e) { $("owner-name-msg").textContent = "تعذّر الحفظ."; }
+  });
+
+  /* Summary of the pharmacy prices shown in the admin panel */
+  async function loadPharmacyStats() {
+    try {
+      const snap = await getDocs(collection(db, "pharmacy_companies"));
+      let drugs = 0, last = 0;
+      snap.forEach(d => {
+        const c = d.data();
+        drugs += Object.keys(c.drugs || {}).length;
+        (c.batches || []).forEach(b => { if (b.id > last) last = b.id; });
+      });
+      $("ph-companies").textContent = snap.size;
+      $("ph-drugs").textContent = drugs;
+      $("ph-last").textContent = last ? new Date(last).toLocaleDateString("ar-SD") : "—";
+    } catch (e) {
+      $("ph-last").textContent = "—";
+    }
+  }
+
+  /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
     $("login-msg").textContent = "";
@@ -1888,37 +2417,95 @@
       $("login-msg").textContent = "البريد أو كلمة المرور غير صحيحة.";
     }
   });
-
   $("logout-btn").addEventListener("click", () => signOut(auth));
+
+  /* ================= Permissions ================= */
+  let me = null;
+  const can = section => !!me && (me.role === "owner" || (me.permissions && me.permissions[section] === true));
 
   onAuthStateChanged(auth, async user => {
     if (!user) {
+      me = null;
       $("admin-login").hidden = false;
       $("admin-panel").hidden = true;
       return;
     }
-    if (!(await isAdmin(user))) {
+    const snap = await getDoc(doc(db, "Admin", user.uid));
+    if (!snap.exists()) {
       $("login-msg").textContent = "هذا الحساب ليس لديه صلاحية المشرف.";
       await signOut(auth);
       return;
     }
+    me = snap.data();
     $("admin-login").hidden = true;
     $("admin-panel").hidden = false;
-    loadAdminTests();
+    document.querySelectorAll(".sec-tests").forEach(el => el.hidden = !can("tests"));
+    document.querySelectorAll(".sec-offers").forEach(el => el.hidden = !can("offers"));
+    document.querySelectorAll(".sec-info").forEach(el => el.hidden = !can("info"));
+    document.querySelectorAll(".sec-faq").forEach(el => el.hidden = !can("faq"));
+    document.querySelectorAll(".sec-articles").forEach(el => el.hidden = !can("articles"));
+    document.querySelectorAll(".sec-reviews").forEach(el => el.hidden = !can("reviews"));
+    document.querySelectorAll(".sec-messages").forEach(el => el.hidden = !can("messages"));
+    document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
+    document.querySelectorAll(".sec-pharmacy").forEach(el => el.hidden = !can("pharmacy"));
+    if (can("pharmacy")) loadPharmacyStats();
+    document.querySelectorAll("#admin-nav [data-nav]").forEach(b => {
+      const key = b.dataset.nav;
+      b.hidden = key === "admins" ? me.role !== "owner" : !can(key);
+    });
+    if (can("tests")) loadAdminTests();
+    if (can("offers")) loadAdminOffers();
+    if (can("info")) loadAdminInfo();
+    if (can("faq")) loadAdminFaq();
+    if (can("articles")) loadAdminArticles();
+    if (can("reviews")) loadAdminReviews();
+    if (can("messages")) { loadAdminMessages(); startMessageAlerts(); }
+    if (me.role === "owner") { loadAdmins(); $("owner-name").value = me.displayName || ""; }
   });
 
-  /* ---- Admin: list, add, delete tests ---- */
+  /* ================= Tests ================= */
   async function loadAdminTests() {
     const snap = await getDocs(query(collection(db, "tests"), orderBy("order")));
-    $("seed-box").hidden = false;
-    if (snap.empty) { $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p>'; return; }
-    $("admin-tests").innerHTML = snap.docs.map(d => {
+    if (snap.empty) {
+      $("admin-tests").innerHTML = '<p style="color:#5b6474;">لا توجد فحوصات في قاعدة البيانات بعد.</p><button id="empty-seed" class="btn btn-gold" type="button">نقل الفحوصات الأساسية الآن</button>';
+      document.getElementById("empty-seed").addEventListener("click", () => $("seed-btn").click());
+      return;
+    }
+    const shownTests = showAllAdminTests ? snap.docs : snap.docs.slice(0, 5);
+    $("admin-tests").innerHTML = shownTests.map(d => {
       const t = d.data();
       return `<div class="admin-row">
         <div><strong>${esc(t.icon)} ${esc(t.name)}</strong> <span style="color:#5b6474;">(${esc(t.code)})</span><div style="color:#5b6474;font-size:15px;">${esc(t.price)} · ${t.available ? "متوفر" : "غير متوفر"}</div></div>
-        <button class="danger" data-del="${d.id}" type="button">حذف</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-tedit="${d.id}" type="button">تعديل</button>
+          <button class="btn btn-navy" data-tprice="${d.id}" data-current="${esc(t.price)}" type="button">تعديل السعر</button>
+          <button class="btn btn-navy" data-tavail="${d.id}" data-available="${t.available ? "true" : "false"}" type="button">${t.available ? "جعله غير متوفر" : "جعله متوفر"}</button>
+          <button class="danger" data-del="${d.id}" type="button">حذف</button>
+        </div>
       </div>`;
-    }).join("");
+    }).join("") + (snap.size > 5 ? `<button id="admin-tests-toggle" class="btn btn-gold" type="button" style="margin-top:12px;">${showAllAdminTests ? "عرض أقل" : "عرض كل الفحوصات (" + snap.size + ")"}</button>` : "");
+    document.getElementById("admin-tests-toggle")?.addEventListener("click", () => { showAllAdminTests = !showAllAdminTests; loadAdminTests(); });
+    document.querySelectorAll("[data-tedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "tests", b.dataset.tedit));
+      const t = snap.data();
+      const f = $("test-form");
+      f.name.value = t.name ?? ""; f.code.value = t.code ?? ""; f.price.value = t.price ?? "";
+      f.icon.value = t.icon ?? "🧪"; f.desc.value = t.desc ?? ""; f.available.value = String(t.available !== false);
+      editingTestId = b.dataset.tedit;
+      $("test-submit").textContent = "حفظ التعديل";
+      $("test-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    document.querySelectorAll("[data-tprice]").forEach(b => b.addEventListener("click", async () => {
+      const value = prompt("السعر الجديد للفحص (مثال: 12,000 جنيه)", b.dataset.current);
+      if (value === null || !value.trim()) return;
+      await updateDoc(doc(db, "tests", b.dataset.tprice), { price: value.trim() });
+      loadAdminTests();
+    }));
+    document.querySelectorAll("[data-tavail]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "tests", b.dataset.tavail), { available: b.dataset.available !== "true" });
+      loadAdminTests();
+    }));
     document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
       if (!confirm("هل تريد حذف هذا الفحص؟")) return;
       await deleteDoc(doc(db, "tests", b.dataset.del));
@@ -1926,33 +2513,39 @@
     }));
   }
 
+  let editingTestId = null;
+  function resetTestForm() {
+    const f = $("test-form");
+    f.reset();
+    f.icon.value = "🧪";
+    editingTestId = null;
+    $("test-submit").textContent = "إضافة الفحص";
+    $("test-cancel").hidden = true;
+  }
+  $("test-cancel").addEventListener("click", resetTestForm);
+
   $("test-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target;
-    $("test-msg").textContent = "";
+    const data = {
+      name: f.name.value.trim(), code: f.code.value.trim().toUpperCase(), price: f.price.value.trim(),
+      icon: f.icon.value.trim(), desc: f.desc.value.trim(), available: f.available.value === "true"
+    };
     try {
-      await addDoc(collection(db, "tests"), {
-        name: f.name.value.trim(),
-        code: f.code.value.trim().toUpperCase(),
-        price: f.price.value.trim(),
-        icon: f.icon.value.trim(),
-        desc: f.desc.value.trim(),
-        available: f.available.value === "true",
-        time: "يُحدد لاحقاً",
-        order: Date.now()
-      });
-      f.reset();
-      f.icon.value = "🧪";
-      $("test-msg").style.color = "#1F3864";
-      $("test-msg").textContent = "تمت إضافة الفحص.";
+      if (editingTestId) {
+        await updateDoc(doc(db, "tests", editingTestId), data);
+        showMsg("test-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "tests"), { ...data, time: "يُحدد لاحقاً", order: Date.now() });
+        showMsg("test-msg", true, "تمت إضافة الفحص.");
+      }
+      resetTestForm();
       loadAdminTests();
     } catch (err) {
-      $("test-msg").style.color = "#b3261e";
-      $("test-msg").textContent = "تعذّر الحفظ. تأكد من صلاحياتك.";
+      showMsg("test-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
     }
   });
 
-  /* ---- Admin: copy the current built-in list into the database (only when empty) ---- */
   $("seed-btn").addEventListener("click", async () => {
     const btn = $("seed-btn");
     btn.disabled = true;
@@ -1965,14 +2558,466 @@
           desc: t.desc, available: t.available !== false, time: t.time ?? "يُحدد لاحقاً", order: i
         });
       }
-      $("test-msg").style.color = "#1F3864";
-      $("test-msg").textContent = "تم نقل الفحوصات الأساسية بنجاح.";
+      showMsg("test-msg", true, "تم نقل الفحوصات الأساسية بنجاح.");
     } catch (err) {
-      $("test-msg").style.color = "#b3261e";
-      $("test-msg").textContent = "تعذّر النقل. تأكد من صلاحياتك.";
+      showMsg("test-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
     }
     btn.disabled = false;
     loadAdminTests();
+  });
+
+  /* ================= Offers ================= */
+  async function loadAdminOffers() {
+    const snap = await getDocs(query(collection(db, "offers"), orderBy("order")));
+    if (snap.empty) { $("admin-offers").innerHTML = '<p style="color:#5b6474;">لا توجد عروض بعد.</p>'; return; }
+    $("admin-offers").innerHTML = snap.docs.map(d => {
+      const o = d.data();
+      const visible = o.active !== false;
+      return `<div class="admin-row">
+        <div><strong>${esc(o.title)}</strong> <span style="color:#5b6474;">(${TYPE_LABEL[o.type] || "عرض"})</span>
+          <div style="color:#5b6474;font-size:15px;">${visible ? "ظاهر" : "مخفي"}${o.valid ? " · " + esc(o.valid) : ""}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-oedit="${d.id}" type="button">تعديل</button>
+          <button class="btn btn-navy" data-toggle="${d.id}" data-visible="${visible}" type="button">${visible ? "إخفاء" : "إظهار"}</button>
+          <button class="danger" data-odel="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-oedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "offers", b.dataset.oedit));
+      const o = snap.data();
+      const f = $("offer-form");
+      f.type.value = o.type ?? "offer"; f.title.value = o.title ?? ""; f.desc.value = o.desc ?? "";
+      f.valid.value = o.valid ?? ""; f.active.value = String(o.active !== false);
+      editingOfferId = b.dataset.oedit;
+      $("offer-submit").textContent = "حفظ التعديل";
+      $("offer-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "offers", b.dataset.toggle), { active: b.dataset.visible !== "true" });
+      loadAdminOffers(); loadPublicOffers();
+    }));
+    document.querySelectorAll("[data-odel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا العرض؟")) return;
+      await deleteDoc(doc(db, "offers", b.dataset.odel));
+      loadAdminOffers(); loadPublicOffers();
+    }));
+  }
+
+  let editingOfferId = null;
+  function resetOfferForm() {
+    $("offer-form").reset();
+    editingOfferId = null;
+    $("offer-submit").textContent = "إضافة العرض";
+    $("offer-cancel").hidden = true;
+  }
+  $("offer-cancel").addEventListener("click", resetOfferForm);
+
+  $("offer-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const data = {
+      type: f.type.value, title: f.title.value.trim(), desc: f.desc.value.trim(),
+      valid: f.valid.value.trim(), active: f.active.value === "true"
+    };
+    try {
+      if (editingOfferId) {
+        await updateDoc(doc(db, "offers", editingOfferId), data);
+        showMsg("offer-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "offers"), { ...data, order: Date.now() });
+        showMsg("offer-msg", true, "تمت إضافة العرض.");
+      }
+      resetOfferForm();
+      loadAdminOffers(); loadPublicOffers();
+    } catch (err) {
+      showMsg("offer-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  /* ================= Contact info ================= */
+  async function loadAdminInfo() {
+    const snap = await getDoc(doc(db, "settings", "contact"));
+    const c = snap.exists() ? snap.data() : CONTACT_DEFAULTS;
+    const f = $("info-form");
+    f.phone1.value = c.phones?.[0] ?? "";
+    f.phone2.value = c.phones?.[1] ?? "";
+    f.phone3.value = c.phones?.[2] ?? "";
+    f.whatsapp.value = c.whatsapp ?? "";
+    f.address_ar.value = c.address_ar ?? "";
+    f.address_en.value = c.address_en ?? "";
+    f.hours_ar.value = c.hours_ar ?? "";
+    f.hours_en.value = c.hours_en ?? "";
+    f.facebook.value = c.facebook ?? "";
+    f.lat.value = c.lat ?? "";
+    f.lng.value = c.lng ?? "";
+  }
+
+  $("info-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const lat = Number(f.lat.value.trim()), lng = Number(f.lng.value.trim());
+    if (Number.isNaN(lat) || Number.isNaN(lng)) { showMsg("info-msg", false, "الإحداثيات يجب أن تكون أرقاماً."); return; }
+    try {
+      await setDoc(doc(db, "settings", "contact"), {
+        phones: [f.phone1.value, f.phone2.value, f.phone3.value].map(s => s.trim()).filter(Boolean),
+        whatsapp: f.whatsapp.value.replace(/\D/g, ""),
+        address_ar: f.address_ar.value.trim(), address_en: f.address_en.value.trim(),
+        hours_ar: f.hours_ar.value.trim(), hours_en: f.hours_en.value.trim(),
+        facebook: f.facebook.value.trim(), lat, lng
+      });
+      showMsg("info-msg", true, "تم حفظ معلومات المعمل. تظهر التغييرات للزوار فوراً عند تحديث الصفحة.");
+      loadPublicContact();
+    } catch (err) {
+      showMsg("info-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  /* ================= FAQ (admin) ================= */
+  async function loadAdminFaq() {
+    const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
+    if (snap.empty) { $("admin-faqs").innerHTML = '<p style="color:#5b6474;">لا توجد أسئلة في قاعدة البيانات بعد. اضغط "نقل الأسئلة الحالية" لبدء القائمة.</p>'; return; }
+    $("admin-faqs").innerHTML = snap.docs.map(d => {
+      const f = d.data();
+      return `<div class="admin-row">
+        <div><strong>${esc(f.q_ar)}</strong><div style="color:#5b6474;font-size:15px;">${esc(f.q_en)}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-navy" data-fedit="${d.id}" type="button">تعديل</button><button class="danger" data-fdel="${d.id}" type="button">حذف</button></div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-fedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "faqs", b.dataset.fedit));
+      const q = snap.data();
+      const f = $("faq-form");
+      f.q_ar.value = q.q_ar ?? ""; f.a_ar.value = q.a_ar ?? ""; f.q_en.value = q.q_en ?? ""; f.a_en.value = q.a_en ?? "";
+      editingFaqId = b.dataset.fedit;
+      $("faq-submit").textContent = "حفظ التعديل";
+      $("faq-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    document.querySelectorAll("[data-fdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا السؤال؟")) return;
+      await deleteDoc(doc(db, "faqs", b.dataset.fdel));
+      loadAdminFaq(); loadPublicFaqFromDb();
+    }));
+  }
+
+  async function loadPublicFaqFromDb() {
+    const snap = await getDocs(query(collection(db, "faqs"), orderBy("order")));
+    renderFaq(snap.docs.map(d => d.data()));
+  }
+
+  let editingFaqId = null;
+  function resetFaqForm() {
+    $("faq-form").reset();
+    editingFaqId = null;
+    $("faq-submit").textContent = "إضافة السؤال";
+    $("faq-cancel").hidden = true;
+  }
+  $("faq-cancel").addEventListener("click", resetFaqForm);
+
+  $("faq-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const data = {
+      q_ar: f.q_ar.value.trim(), a_ar: f.a_ar.value.trim(),
+      q_en: f.q_en.value.trim(), a_en: f.a_en.value.trim()
+    };
+    try {
+      if (editingFaqId) {
+        await updateDoc(doc(db, "faqs", editingFaqId), data);
+        showMsg("faq-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "faqs"), { ...data, order: Date.now() });
+        showMsg("faq-msg", true, "تمت إضافة السؤال.");
+      }
+      resetFaqForm();
+      loadAdminFaq();
+    } catch (err) {
+      showMsg("faq-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  $("faq-seed-btn").addEventListener("click", async () => {
+    const btn = $("faq-seed-btn");
+    btn.disabled = true;
+    try {
+      let i = 0;
+      for (const item of FAQ_DEFAULTS) {
+        i++;
+        await setDoc(doc(db, "faqs", "seed-" + String(i).padStart(2, "0")), { ...item, order: i });
+      }
+      showMsg("faq-msg", true, "تم نقل الأسئلة الحالية بنجاح.");
+    } catch (err) {
+      showMsg("faq-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
+    }
+    btn.disabled = false;
+    loadAdminFaq(); loadPublicFaqFromDb();
+  });
+
+  /* ================= Articles (admin) ================= */
+  const today = () => new Date().toLocaleDateString("ar-SD", { year: "numeric", month: "long", day: "numeric" });
+
+  async function loadAdminArticles() {
+    const snap = await getDocs(query(collection(db, "articles"), orderBy("order")));
+    if (snap.empty) {
+      $("admin-articles").innerHTML = '<p style="color:#5b6474;">لا توجد مقالات في قاعدة البيانات بعد.</p><button id="empty-articles-seed" class="btn btn-gold" type="button">نقل المقالات الحالية الآن</button>';
+      document.getElementById("empty-articles-seed").addEventListener("click", () => $("articles-seed-btn").click());
+      return;
+    }
+    $("admin-articles").innerHTML = snap.docs.map(d => {
+      const a = d.data();
+      const live = a.published !== false;
+      return `<div class="admin-row">
+        <div><strong>${esc(a.title)}</strong><div style="color:#5b6474;font-size:15px;">${live ? "منشور" : "مسودة"} · ${esc(a.desc)}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-aedit="${d.id}" type="button">تعديل</button>
+          <button class="btn btn-navy" data-atoggle="${d.id}" data-live="${live}" type="button">${live ? "إخفاء" : "نشر"}</button>
+          <button class="danger" data-adelart="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-aedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "articles", b.dataset.aedit));
+      const a = snap.data();
+      const f = $("article-form");
+      f.title.value = a.title ?? ""; f.desc.value = a.desc ?? ""; f.body.value = a.body ?? "";
+      f.pdf.value = a.pdf ?? ""; f.published.value = String(a.published !== false);
+      f.title_en.value = a.title_en ?? ""; f.desc_en.value = a.desc_en ?? ""; f.body_en.value = a.body_en ?? "";
+      editingArticleId = b.dataset.aedit;
+      $("article-submit").textContent = "حفظ التعديل";
+      $("article-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    document.querySelectorAll("[data-atoggle]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "articles", b.dataset.atoggle), { published: b.dataset.live !== "true" });
+      loadAdminArticles(); loadPublicArticles();
+    }));
+    document.querySelectorAll("[data-adelart]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا المقال نهائياً؟")) return;
+      await deleteDoc(doc(db, "articles", b.dataset.adelart));
+      loadAdminArticles(); loadPublicArticles();
+    }));
+  }
+
+  let editingArticleId = null;
+  function resetArticleForm() {
+    $("article-form").reset();
+    editingArticleId = null;
+    $("article-submit").textContent = "إضافة المقال";
+    $("article-cancel").hidden = true;
+  }
+  $("article-cancel").addEventListener("click", resetArticleForm);
+
+  $("article-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const data = {
+      title: f.title.value.trim(), desc: f.desc.value.trim(), body: f.body.value, pdf: f.pdf.value.trim(),
+      published: f.published.value === "true", title_en: f.title_en.value.trim(), desc_en: f.desc_en.value.trim(), body_en: f.body_en.value
+    };
+    try {
+      if (editingArticleId) {
+        // Writing a new body replaces the stored page with the one built from the text
+        if (data.body.trim()) data.html = "";
+        if (data.body_en.trim()) data.html_en = "";
+        await updateDoc(doc(db, "articles", editingArticleId), data);
+        showMsg("article-msg", true, "تم حفظ التعديل.");
+      } else {
+        await addDoc(collection(db, "articles"), {
+          ...data, slug: "a" + Date.now(), date: today(), order: Date.now()
+        });
+        showMsg("article-msg", true, "تمت إضافة المقال.");
+      }
+      resetArticleForm();
+      loadAdminArticles(); loadPublicArticles();
+    } catch (err) {
+      showMsg("article-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك.");
+    }
+  });
+
+  /* Copy the articles that are currently built into the page into the database */
+  $("articles-seed-btn").addEventListener("click", async () => {
+    const btn = $("articles-seed-btn");
+    btn.disabled = true;
+    try {
+      const tpls = [...document.querySelectorAll('template[id^="tpl-article-"]')];
+      let i = 0;
+      for (const tpl of tpls) {
+        i++;
+        const slug = tpl.id.replace("tpl-article-", "");
+        const title = tpl.content.querySelector("h1")?.textContent.trim() || slug;
+        const desc = (tpl.content.querySelector("p")?.textContent.trim() || "").slice(0, 160);
+        await setDoc(doc(db, "articles", "seed-" + slug), {
+          slug, title, desc, html: tpl.innerHTML, published: true, date: today(), order: i
+        });
+      }
+      for (const tpl of [...document.querySelectorAll('template[id^="tpl-en-article-"]')]) {
+        const slug = tpl.id.replace("tpl-en-article-", "");
+        const title = tpl.content.querySelector("h1")?.textContent.trim() || slug;
+        const desc = (tpl.content.querySelector("p")?.textContent.trim() || "").slice(0, 160);
+        await setDoc(doc(db, "articles", "seed-" + slug), { title_en: title, desc_en: desc, html_en: tpl.innerHTML }, { merge: true });
+      }
+      showMsg("article-msg", true, "تم نقل المقالات الحالية بنجاح، بالعربية والإنجليزية.");
+    } catch (err) {
+      showMsg("article-msg", false, "تعذّر النقل. تأكد من صلاحياتك.");
+    }
+    btn.disabled = false;
+    loadAdminArticles(); loadPublicArticles();
+  });
+
+  /* ================= Reviews and comments (admin) ================= */
+  async function loadAdminReviews() {
+    const snap = await getDocs(query(collection(db, "reviews"), orderBy("createdAt", "desc")));
+    if (snap.empty) { $("admin-reviews").innerHTML = '<p style="color:#5b6474;">لا توجد تقييمات أو تعليقات بعد.</p>'; return; }
+    $("admin-reviews").innerHTML = snap.docs.map(d => {
+      const r = d.data();
+      const approved = r.status === "approved";
+      const label = r.type === "comment" ? "تعليق على مقال" : "تقييم";
+      const body = r.type === "comment"
+        ? `<div><strong>المشكلة:</strong> ${esc(r.problem)}</div><div><strong>كيف تجاوزها:</strong> ${esc(r.solution)}</div>`
+        : `<div>${"★".repeat(r.rating || 0)}${"☆".repeat(5 - (r.rating || 0))}</div><div>${esc(r.text)}</div>`;
+      return `<div class="admin-row" style="align-items:flex-start;">
+        <div style="flex:1;min-width:0;">
+          <strong>${esc(r.name)}</strong> <span style="color:#5b6474;">(${label})</span>
+          <span style="margin-inline-start:8px;font-size:14px;color:${approved ? "#1F3864" : "#b3261e"};">${approved ? "منشور" : "بانتظار المراجعة"}</span>
+          <div style="margin-top:6px;">${body}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-rstatus="${d.id}" data-approved="${approved}" type="button">${approved ? "إخفاء" : "قبول ونشر"}</button>
+          <button class="danger" data-rdel="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-rstatus]").forEach(b => b.addEventListener("click", async () => {
+      const approve = b.dataset.approved !== "true";
+      await updateDoc(doc(db, "reviews", b.dataset.rstatus), { status: approve ? "approved" : "pending" });
+      loadAdminReviews(); loadPublicReviews();
+    }));
+    document.querySelectorAll("[data-rdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذا النص نهائياً؟")) return;
+      await deleteDoc(doc(db, "reviews", b.dataset.rdel));
+      loadAdminReviews(); loadPublicReviews();
+    }));
+  }
+
+  /* ================= Messages (admin) ================= */
+  const MSG_LABEL = { booking: "طلب حجز", inquiry: "استفسار", complaint: "شكوى" };
+  const COMPLAINT_LABEL = { "شكوى": "شكوى", "اقتراح": "اقتراح", "ملاحظة": "ملاحظة" };
+
+  async function loadAdminMessages() {
+    const snap = await getDocs(query(collection(db, "messages"), orderBy("createdAt", "desc")));
+    const type = $("msg-filter").value, status = $("msg-status").value;
+    const rows = snap.docs.filter(d => {
+      const m = d.data();
+      return (type === "all" || m.type === type) && (status === "all" || m.status === status);
+    });
+    if (!rows.length) { $("admin-messages").innerHTML = '<p style="color:#5b6474;">لا توجد رسائل تطابق الاختيار.</p>'; return; }
+    $("admin-messages").innerHTML = rows.map(d => {
+      const m = d.data();
+      const done = m.status === "done";
+      const when = m.createdAt ? new Date(m.createdAt).toLocaleString("ar-SD") : "";
+      const extra = m.type === "booking"
+        ? `<div><strong>الفحوصات:</strong> ${esc(m.test)}</div><div><strong>الوقت المفضل:</strong> ${esc(m.time)}</div>`
+        : m.type === "complaint" ? `<div><strong>النوع:</strong> ${esc(COMPLAINT_LABEL[m.subtype] || m.subtype)}</div>` : "";
+      return `<div class="admin-row" style="align-items:flex-start;">
+        <div style="flex:1;min-width:0;">
+          <strong>${esc(m.name)}</strong> <span style="color:#5b6474;">(${MSG_LABEL[m.type] || m.type}${m.lang === "en" ? " · English" : ""})</span>
+          <span style="margin-inline-start:8px;font-size:14px;color:${done ? "#5b6474" : "#b3261e"};">${done ? "تم التعامل معها" : "جديدة"}</span>
+          <div style="color:#5b6474;font-size:14px;">${esc(when)}</div>
+          <div style="margin-top:6px;"><strong>الهاتف:</strong> <a href="tel:${esc(m.phone)}" style="direction:ltr;display:inline-block;">${esc(m.phone)}</a></div>
+          ${extra}
+          <div style="margin-top:6px;white-space:pre-wrap;">${esc(m.message)}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-navy" data-mdone="${d.id}" data-done="${done}" type="button">${done ? "إعادة فتحها" : "تم التعامل"}</button>
+          <button class="danger" data-mdel="${d.id}" type="button">حذف</button>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("[data-mdone]").forEach(b => b.addEventListener("click", async () => {
+      await updateDoc(doc(db, "messages", b.dataset.mdone), { status: b.dataset.done === "true" ? "new" : "done" });
+      loadAdminMessages();
+    }));
+    document.querySelectorAll("[data-mdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد حذف هذه الرسالة نهائياً؟")) return;
+      await deleteDoc(doc(db, "messages", b.dataset.mdel));
+      loadAdminMessages();
+    }));
+  }
+  $("msg-filter").addEventListener("change", loadAdminMessages);
+  $("msg-status").addEventListener("change", loadAdminMessages);
+
+  /* ================= Sub-admins (owner only) ================= */
+  async function loadAdmins() {
+    const snap = await getDocs(collection(db, "Admin"));
+    const rows = snap.docs.map(d => {
+      const a = d.data();
+      const perms = a.role === "owner" ? "كل الصلاحيات"
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : "", a.permissions?.reviews ? "التقييمات والتعليقات" : "", a.permissions?.messages ? "الرسائل والطلبات" : "", a.permissions?.results ? "النتائج والطباعة" : "", a.permissions?.pharmacy ? "أسعار الصيدلية" : ""]
+            .filter(Boolean).join("، ") || "بدون صلاحيات";
+      return `<div class="admin-row">
+        <div><strong>${esc(a.email)}</strong>
+          <div style="color:#5b6474;font-size:15px;">${a.role === "owner" ? "المشرف الأساسي" : "مشرف فرعي"} · ${perms}</div>
+          <div style="color:#5b6474;font-size:12px;direction:ltr;text-align:right;">${esc(d.id)}</div></div>
+        ${a.role === "owner" ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-navy" data-adminedit="${d.id}" type="button">تعديل الصلاحيات</button><button class="danger" data-adel="${d.id}" type="button">إزالة</button></div>`}
+      </div>`;
+    });
+    $("admins-list").innerHTML = rows.join("") || "<p>لا يوجد مشرفون.</p>";
+    document.querySelectorAll("[data-adminedit]").forEach(b => b.addEventListener("click", async () => {
+      const snap = await getDoc(doc(db, "Admin", b.dataset.adminedit));
+      const a = snap.data();
+      const f = $("admin-form");
+      f.uid.value = b.dataset.adminedit; f.uid.readOnly = true;
+      f.email.value = a.email ?? "";
+      f.dname.value = a.displayName ?? "";
+      const perms = a.permissions || {};
+      f.p_tests.checked = !!perms.tests; f.p_offers.checked = !!perms.offers; f.p_info.checked = !!perms.info;
+      f.p_faq.checked = !!perms.faq; f.p_articles.checked = !!perms.articles;
+      f.p_reviews.checked = !!perms.reviews; f.p_messages.checked = !!perms.messages; f.p_results.checked = !!perms.results; f.p_pharmacy.checked = !!perms.pharmacy;
+      editingAdminId = b.dataset.adminedit;
+      $("admin-submit").textContent = "حفظ الصلاحيات";
+      $("admin-cancel").hidden = false;
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    document.querySelectorAll("[data-adel]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("هل تريد إزالة صلاحيات هذا المشرف؟")) return;
+      await deleteDoc(doc(db, "Admin", b.dataset.adel));
+      loadAdmins();
+    }));
+  }
+
+  let editingAdminId = null;
+  function resetAdminForm() {
+    const f = $("admin-form");
+    f.reset();
+    f.uid.readOnly = false;
+    editingAdminId = null;
+    $("admin-submit").textContent = "حفظ المشرف";
+    $("admin-cancel").hidden = true;
+  }
+  $("admin-cancel").addEventListener("click", resetAdminForm);
+
+  $("admin-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target;
+    const uid = editingAdminId || f.uid.value.trim();
+    if (uid === auth.currentUser.uid) { showMsg("admin-msg", false, "لا يمكن تعديل حساب المشرف الأساسي من هنا."); return; }
+    try {
+      await setDoc(doc(db, "Admin", uid), {
+        email: f.email.value.trim(), displayName: f.dname.value.trim(), role: "editor",
+        permissions: {
+          tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked,
+          faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked, results: f.p_results.checked, pharmacy: f.p_pharmacy.checked
+        }
+      });
+      const wasEditing = !!editingAdminId;
+      resetAdminForm();
+      showMsg("admin-msg", true, wasEditing ? "تم حفظ الصلاحيات الجديدة." : "تم حفظ المشرف وصلاحياته.");
+      loadAdmins();
+    } catch (err) {
+      showMsg("admin-msg", false, "تعذّر الحفظ. تأكد من أنك المشرف الأساسي.");
+    }
   });
 </script>
 </body>

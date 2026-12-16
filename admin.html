@@ -998,6 +998,7 @@
       <button type="button" data-nav="reviews" data-icon="⭐">التقييمات والتعليقات</button>
       <button type="button" data-nav="messages" data-icon="✉️">الرسائل والطلبات</button>
       <button type="button" data-nav="admins" data-icon="👥">المشرفون</button>
+      <button type="button" data-nav="pharmacy" data-icon="💊">أسعار الصيدلية ↗</button>
       <button type="button" data-nav="results" data-icon="🧾">صفحة النتائج والطباعة ↗</button>
       <button type="button" id="enable-alerts" data-icon="🔔">تفعيل تنبيهات المتصفح</button>
     </nav>
@@ -1123,6 +1124,17 @@
       </div>
       <div id="admin-messages"></div>
     </div>
+    <div class="card sec-pharmacy" style="margin-bottom:24px;">
+      <h3>أسعار الصيدلية</h3>
+      <p style="color:#5b6474;margin-top:8px;">الأسعار تظهر للعمال في صفحة البحث، وتُحدَّث من هنا فقط. عند الدخول بحساب المشرف تظهر أدوات التحديث كاملة في صفحة الأسعار.</p>
+      <div class="stats-row" style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;">
+        <div style="flex:1;min-width:150px;background:#f3f6fb;border-radius:12px;padding:12px;"><b id="ph-companies" style="font-size:1.4rem;color:#1F3864;">—</b><div class="muted">الشركات</div></div>
+        <div style="flex:1;min-width:150px;background:#f3f6fb;border-radius:12px;padding:12px;"><b id="ph-drugs" style="font-size:1.4rem;color:#1F3864;">—</b><div class="muted">الأدوية</div></div>
+        <div style="flex:1;min-width:150px;background:#f3f6fb;border-radius:12px;padding:12px;"><b id="ph-last" style="font-size:1.1rem;color:#1F3864;">—</b><div class="muted">آخر تحديث</div></div>
+      </div>
+      <a class="btn gold" href="../pharmacy-prices/">فتح صفحة الأسعار</a>
+      <a class="btn light" href="../pharmacy-prices/" style="margin-inline-start:8px;">رابط الزيارة للعمال</a>
+    </div>
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
@@ -1144,6 +1156,7 @@
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_reviews"> التقييمات والتعليقات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_messages"> الرسائل والطلبات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_results"> النتائج والطباعة</label>
+        <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_pharmacy"> أسعار الصيدلية</label>
         <button id="admin-submit" class="btn btn-navy" type="submit">حفظ المشرف</button>
         <button id="admin-cancel" class="btn btn-navy" type="button" hidden style="margin-top:8px;">إلغاء التعديل</button>
       </form>
@@ -2309,6 +2322,7 @@
     document.querySelectorAll('[class*="sec-"]').forEach(el => io.observe(el));
   })();
   document.querySelectorAll("#admin-nav [data-nav]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.nav === "pharmacy") { window.location.href = "../pharmacy-prices/"; return; }
     if (b.dataset.nav === "results") { window.location.href = "lab.html"; return; }
     const el = document.querySelector(".sec-" + b.dataset.nav);
     document.querySelectorAll("#admin-nav [data-nav]").forEach(x => x.classList.toggle("active", x === b));
@@ -2376,6 +2390,24 @@
     } catch (e) { $("owner-name-msg").textContent = "تعذّر الحفظ."; }
   });
 
+  /* Summary of the pharmacy prices shown in the admin panel */
+  async function loadPharmacyStats() {
+    try {
+      const snap = await getDocs(collection(db, "pharmacy_companies"));
+      let drugs = 0, last = 0;
+      snap.forEach(d => {
+        const c = d.data();
+        drugs += Object.keys(c.drugs || {}).length;
+        (c.batches || []).forEach(b => { if (b.id > last) last = b.id; });
+      });
+      $("ph-companies").textContent = snap.size;
+      $("ph-drugs").textContent = drugs;
+      $("ph-last").textContent = last ? new Date(last).toLocaleDateString("ar-SD") : "—";
+    } catch (e) {
+      $("ph-last").textContent = "—";
+    }
+  }
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2416,6 +2448,8 @@
     document.querySelectorAll(".sec-reviews").forEach(el => el.hidden = !can("reviews"));
     document.querySelectorAll(".sec-messages").forEach(el => el.hidden = !can("messages"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
+    document.querySelectorAll(".sec-pharmacy").forEach(el => el.hidden = !can("pharmacy"));
+    if (can("pharmacy")) loadPharmacyStats();
     document.querySelectorAll("#admin-nav [data-nav]").forEach(b => {
       const key = b.dataset.nav;
       b.hidden = key === "admins" ? me.role !== "owner" : !can(key);
@@ -2921,7 +2955,7 @@
     const rows = snap.docs.map(d => {
       const a = d.data();
       const perms = a.role === "owner" ? "كل الصلاحيات"
-        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : "", a.permissions?.reviews ? "التقييمات والتعليقات" : "", a.permissions?.messages ? "الرسائل والطلبات" : "", a.permissions?.results ? "النتائج والطباعة" : ""]
+        : [a.permissions?.tests ? "الفحوصات" : "", a.permissions?.offers ? "العروض" : "", a.permissions?.info ? "معلومات المعمل" : "", a.permissions?.faq ? "الأسئلة الشائعة" : "", a.permissions?.articles ? "المقالات" : "", a.permissions?.reviews ? "التقييمات والتعليقات" : "", a.permissions?.messages ? "الرسائل والطلبات" : "", a.permissions?.results ? "النتائج والطباعة" : "", a.permissions?.pharmacy ? "أسعار الصيدلية" : ""]
             .filter(Boolean).join("، ") || "بدون صلاحيات";
       return `<div class="admin-row">
         <div><strong>${esc(a.email)}</strong>
@@ -2941,7 +2975,7 @@
       const perms = a.permissions || {};
       f.p_tests.checked = !!perms.tests; f.p_offers.checked = !!perms.offers; f.p_info.checked = !!perms.info;
       f.p_faq.checked = !!perms.faq; f.p_articles.checked = !!perms.articles;
-      f.p_reviews.checked = !!perms.reviews; f.p_messages.checked = !!perms.messages; f.p_results.checked = !!perms.results;
+      f.p_reviews.checked = !!perms.reviews; f.p_messages.checked = !!perms.messages; f.p_results.checked = !!perms.results; f.p_pharmacy.checked = !!perms.pharmacy;
       editingAdminId = b.dataset.adminedit;
       $("admin-submit").textContent = "حفظ الصلاحيات";
       $("admin-cancel").hidden = false;
@@ -2975,7 +3009,7 @@
         email: f.email.value.trim(), displayName: f.dname.value.trim(), role: "editor",
         permissions: {
           tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked,
-          faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked, results: f.p_results.checked
+          faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked, results: f.p_results.checked, pharmacy: f.p_pharmacy.checked
         }
       });
       const wasEditing = !!editingAdminId;
