@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --navy:#1F3864; --navy-d:#142746; --navy-l:#2e5aa0; --gold:#C9A227; --gold-l:#f3d77a; --cream:#f7f5ef; --ink:#1d2433; --muted:#5b6474; }
+  :root { --navy:#1F3864; --navy-d:#142746; --navy-l:#2e5aa0; --gold:#C9A227; --gold-l:#f3d77a; --ink:#1d2433; --muted:#5b6474; }
   [hidden] { display:none !important; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Cairo", Tahoma, Arial, sans-serif; color:var(--ink); min-height:100vh;
@@ -33,14 +33,13 @@
   input, select, textarea { width:100%; padding:11px 12px; border:1px solid #aab3c2; border-radius:10px; font:inherit; margin-bottom:9px; background:#fff; color:var(--ink); transition: border-color .2s, box-shadow .2s; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,162,39,.18); }
   input[type="checkbox"] { width:auto; margin:0; accent-color: var(--navy); }
-  textarea { min-height:70px; }
   .btn { background:linear-gradient(135deg,var(--navy),var(--navy-l)); color:#fff; border:0; padding:10px 18px; border-radius:11px; font:inherit; font-weight:800; cursor:pointer; margin:4px 4px 4px 0; transition: transform .15s ease, box-shadow .2s ease, filter .2s ease; }
   .btn:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(20,39,70,.25); filter:brightness(1.05); }
   .btn:active { transform:translateY(0) scale(.98); }
   .btn.gold { background:linear-gradient(135deg,var(--gold),var(--gold-l)); color:var(--navy-d); }
   .btn.danger { background:linear-gradient(135deg,#b3261e,#d9534f); }
   .btn.light { background:#fff; color:var(--navy); border:1px solid #aab3c2; }
-  .btn:disabled { opacity:.5; transform:none; }
+  .btn.small { padding:6px 12px; font-size:14px; }
   .msg { font-weight:700; margin:8px 0; min-height:22px; }
   .msg.pop { animation: pop .5s ease; }
   .ok { color:var(--navy); } .bad { color:#b3261e; }
@@ -48,38 +47,46 @@
   .row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #e6e9f0; flex-wrap:wrap; transition: background .2s; }
   .row:hover { background:linear-gradient(90deg, rgba(201,162,39,.06), transparent); }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-
-  /* tabs */
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
   .tabs button { background:#fff; border:1px solid #c5cdd9; padding:11px 18px; border-radius:12px; cursor:pointer; font:inherit; font-weight:800; color:var(--navy); transition: all .25s ease; }
   .tabs button:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(20,39,70,.12); }
   .tabs button.active { background:linear-gradient(135deg,var(--navy),var(--navy-l)); color:#fff; border-color:transparent; }
   .panel { animation: fadeUp .45s ease both; }
+  @keyframes fadeUp { from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none} }
+  @keyframes pop { 0%{transform:scale(.92);opacity:0} 60%{transform:scale(1.03);opacity:1} 100%{transform:scale(1)} }
 
-  /* test picker: category tabs and chips */
   .cat-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
   .cat-tabs button { background:#f3f5f9; border:1px solid #d5dbe6; border-radius:999px; padding:7px 14px; cursor:pointer; font:inherit; font-weight:700; color:var(--navy); transition: all .2s; }
   .cat-tabs button.active { background:var(--gold); border-color:var(--gold); color:var(--navy-d); box-shadow:0 6px 14px rgba(201,162,39,.35); }
   .cat-tabs button .cnt { background:#fff; border-radius:999px; padding:0 7px; margin-inline-start:4px; font-size:12px; color:var(--navy); }
-  .chips { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap:10px; }
-  .chip { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #dde3ee; border-radius:12px; background:#fff; cursor:pointer; transition: all .2s; }
+  .chips { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap:10px; }
+  .chip { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid #dde3ee; border-radius:12px; background:#fff; cursor:pointer; transition: all .2s; font-weight:700; color:var(--navy); }
   .chip:hover { border-color:var(--gold); transform:translateY(-2px); box-shadow:0 8px 18px rgba(20,39,70,.10); }
   .chip.on { border-color:var(--navy); background:linear-gradient(135deg,#eef3fb,#fff); box-shadow:0 6px 16px rgba(31,56,100,.15); }
-  .chip b { font-weight:800; color:var(--navy); }
-  .chip em { font-style:normal; color:var(--muted); font-size:13px; margin-inline-start:auto; white-space:nowrap; }
+  .chip .dot { width:12px; height:12px; border-radius:50%; border:2px solid #aab3c2; flex-shrink:0; }
+  .chip.on .dot { background:var(--navy); border-color:var(--navy); }
   .sumbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:linear-gradient(90deg,#f3f6fb,#fbf7e8); border-radius:12px; padding:10px 14px; margin:12px 0; font-weight:700; color:var(--navy); }
+  details.grp { border:1px solid #dde3ee; border-radius:12px; margin:8px 0; background:#fff; overflow:hidden; }
+  details.grp > summary { cursor:pointer; padding:10px 14px; font-weight:800; color:var(--navy); background:linear-gradient(90deg,#f3f6fb,#fff); list-style:none; }
+  details.grp > summary::-webkit-details-marker { display:none; }
+  details.grp > summary::before { content:"▸ "; color:var(--gold); }
+  details.grp[open] > summary::before { content:"▾ "; }
+  details.grp .inner { padding:6px 10px 10px 10px; }
+  details.grp details.grp { margin:6px 0; box-shadow:none; }
 
   /* result entry */
-  .entry-sec { margin-top:16px; }
-  .entry-bar { background:linear-gradient(90deg,#efe9d8,#fbf8f1,#efe9d8); text-align:center; font-weight:800; padding:7px; border-radius:8px; border-inline-start:4px solid var(--gold); color:var(--navy); }
-  .entry-table { width:100%; border-collapse:collapse; margin-top:6px; }
+  details.ent { border:1px solid #e3e7ef; border-radius:12px; margin:10px 0; background:#fff; overflow:hidden; }
+  details.ent > summary { cursor:pointer; padding:9px 12px; font-weight:800; color:var(--navy); background:linear-gradient(90deg,#efe9d8,#fbf8f1,#efe9d8); border-inline-start:4px solid var(--gold); list-style:none; }
+  details.ent > summary::-webkit-details-marker { display:none; }
+  details.ent .body { padding:6px 10px 10px; }
+  .entry-table { width:100%; border-collapse:collapse; }
   .entry-table th, .entry-table td { border-bottom:1px solid #e6e9f0; padding:6px; text-align:start; vertical-align:middle; }
   .entry-table input { margin:0; padding:7px; }
-  .pair-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; margin-top:6px; }
+  .pair-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; }
   .pair-grid label { display:flex; flex-direction:column; font-size:14px; font-weight:700; }
   .pair-grid input { margin:3px 0 0; font-weight:400; }
 
-  /* ---------- report (preview and print) ---------- */
+  /* ---------- report ---------- */
   #print-area { display:none; }
   #print-area.show { display:block; position:fixed; inset:0; background:linear-gradient(160deg,#3d4656,#5d6880); overflow:auto; padding:24px 10px 96px; z-index:900; animation: fadeIn .35s ease; }
   @keyframes fadeIn { from{opacity:0} to{opacity:1} }
@@ -93,8 +100,7 @@
   .report > tbody > tr > td { vertical-align:top; padding:0; }
   .spacer { height:34mm; }
   .ar-txt { font-family:"Cairo", Tahoma, Arial, sans-serif; font-weight:700; direction:rtl; unicode-bidi:isolate; }
-
-  .lh-band { background: linear-gradient(120deg, #142746 0%, #1F3864 45%, #2e5aa0 100%); color:#fff; border-radius:6px 6px 0 0; padding:8px 12px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .lh-band { background: linear-gradient(120deg, #142746 0%, #1F3864 45%, #2e5aa0 100%); color:#fff; border-radius:12px; padding:8px 12px; border-top:3px solid var(--gold); border-bottom:3px solid var(--gold); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .lh { width:100%; border-collapse:collapse; }
   .lh td { vertical-align:middle; color:#fff; }
   .lh .en { text-align:left; font-size:12px; line-height:1.4; font-family:"Times New Roman", Times, serif; }
@@ -104,23 +110,27 @@
   .lh .logo { text-align:center; width:128px; }
   .logo-disc { display:inline-block; background:#fff; border-radius:50%; padding:4px; border:2px solid var(--gold); }
   .logo-disc img { width:96px; height:96px; border-radius:50%; display:block; }
-  .gold-line { height:3px; background:linear-gradient(90deg,#C9A227,#f3d77a,#C9A227,#f3d77a); margin-bottom:8px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .pinfo { width:100%; border-collapse:collapse; font-size:12.5px; margin:4px 0 10px; background:linear-gradient(90deg,#f7f5ef,#ffffff,#f7f5ef); border:1px solid #d9d2bd; border-radius:6px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .pinfo td { padding:5px 8px; }
+  .hline { height:2px; background:var(--navy); margin:6px 0 0; border-radius:2px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .pinfo { width:100%; border-collapse:collapse; font-size:12.5px; margin:0 0 6px; border:1.5px solid var(--navy); border-radius:12px; overflow:hidden; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .pinfo tr { border-bottom:1px solid var(--navy); }
+  .pinfo tr:last-child { border-bottom:0; }
+  .pinfo td { padding:5px 9px; background:linear-gradient(90deg,#f7f5ef,#ffffff,#f7f5ef); }
   .pinfo b { color:var(--navy); }
-  .bar-r { background:linear-gradient(90deg,#efe9d8,#fbf8f1,#efe9d8); text-align:center; font-weight:bold; padding:5px; margin-top:12px; font-size:13.5px; border-inline-start:4px solid var(--gold); letter-spacing:.3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .sec { break-inside:avoid; page-break-inside:avoid; border:1px solid #cfc6aa; border-radius:12px; overflow:hidden; margin-top:12px; }
+  .bar-r { background:linear-gradient(90deg,#efe9d8,#fbf8f1,#efe9d8); text-align:center; font-weight:bold; padding:5px; font-size:13.5px; border-inline-start:4px solid var(--gold); letter-spacing:.3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .grid { width:100%; border-collapse:collapse; font-size:12.5px; }
-  .grid th, .grid td { border-bottom:1px solid #a7a7a7; padding:4px 7px; text-align:left; }
+  .grid th, .grid td { border-bottom:1px solid #b5b5b5; padding:4px 7px; text-align:left; }
+  .grid tr:last-child td { border-bottom:0; }
   .grid th { font-weight:bold; background:#faf7ef; }
   .pairs { width:100%; border-collapse:collapse; font-size:12.5px; }
-  .pairs td { border-bottom:1px solid #a7a7a7; padding:6px 7px; width:50%; }
+  .pairs td { border-bottom:1px solid #b5b5b5; padding:6px 7px; width:50%; }
+  .pairs tr:last-child td { border-bottom:0; }
   .pairs b { font-weight:700; }
-  .sec { break-inside:avoid; page-break-inside:avoid; }
   .watermark { position:absolute; top:28%; left:18%; width:64%; opacity:.06; pointer-events:none; }
   .pfoot { position:absolute; left:13mm; right:13mm; bottom:10mm; }
   .sig { display:flex; align-items:flex-end; gap:10px; font-size:14px; font-weight:700; }
   .sigline { flex:1; border-bottom:1px solid #000; height:24px; }
-  .tel-bar { margin-top:12px; background:linear-gradient(120deg,#142746,#1F3864,#2e5aa0); color:#fff; text-align:center; padding:7px; font-size:13px; font-weight:700; border-radius:4px; letter-spacing:.4px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .tel-bar { margin-top:12px; background:linear-gradient(120deg,#142746,#1F3864,#2e5aa0); color:#fff; text-align:center; padding:7px; font-size:13px; font-weight:700; border-radius:12px; letter-spacing:.4px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 
   @media print {
     @page { size:A4; margin:8mm 10mm 8mm 10mm; }
@@ -161,7 +171,7 @@
   <nav class="tabs">
     <button type="button" data-tab="patients" class="active">1. المرضى</button>
     <button type="button" data-tab="work">2. الفحوصات والنتائج</button>
-    <button type="button" data-tab="prints">3. النتائج المطبوعة</button>
+    <button type="button" data-tab="archive">3. الأرشيف والنتائج المحفوظة</button>
   </nav>
 
   <!-- 1. Patients -->
@@ -184,7 +194,7 @@
           <div><label class="muted">الجنس</label>
             <select name="gender"><option value="">—</option><option value="Male">ذكر</option><option value="Female">أنثى</option></select></div>
           <div><label class="muted">العنوان</label><input name="address"></div>
-          <div><label class="muted">محال من (الطبيب)</label><input name="referredBy"></div>
+          <div><label class="muted">محال من (Referred By)</label><input name="referredBy"></div>
         </div>
         <button class="btn" type="submit">حفظ المريض</button>
         <button id="p-cancel" class="btn light" type="button">إلغاء</button>
@@ -207,23 +217,38 @@
         <div id="w-sum" class="sumbar"></div>
         <button id="w-save-tests" class="btn" type="button">حفظ الفحوصات المطلوبة</button>
         <div id="w-tests-msg" class="msg"></div>
+        <details class="grp" style="margin-top:14px;">
+          <summary>إضافة فحص غير موجود في المكتبة</summary>
+          <div class="inner">
+            <div class="grid2">
+              <div><label class="muted">اسم الفحص</label><input id="c-name" placeholder="مثال: Vitamin A"></div>
+              <div><label class="muted">الوحدة</label><input id="c-unit" placeholder="مثال: µg/dL"></div>
+              <div><label class="muted">القيمة المرجعية (اختياري)</label><input id="c-ref"></div>
+              <div><label class="muted">القسم</label>
+                <select id="c-cat"></select></div>
+            </div>
+            <button id="c-save" class="btn gold" type="button">إضافة إلى المكتبة</button>
+            <div id="c-msg" class="msg"></div>
+          </div>
+        </details>
       </div>
       <div class="card">
         <h3>إدخال النتائج</h3>
         <div id="w-entry"></div>
         <button id="w-save-results" class="btn gold" type="button">حفظ النتائج</button>
+        <button id="w-archive" class="btn light" type="button">حفظ نسخة في الأرشيف</button>
         <button id="w-preview" class="btn" type="button">معاينة وطباعة</button>
         <div id="w-msg" class="msg"></div>
       </div>
     </div>
   </section>
 
-  <!-- 3. Printed results -->
-  <section id="tab-prints" class="panel" hidden>
+  <!-- 3. Archive -->
+  <section id="tab-archive" class="panel" hidden>
     <div class="card">
       <div class="row">
-        <input id="r-search" placeholder="بحث بالاسم أو الرقم التسلسلي" style="max-width:360px;margin:0;">
-        <span class="muted">كل طباعة تُحفظ نسختها هنا، ويمكن إعادة طباعتها أو حفظها PDF في أي وقت.</span>
+        <input id="r-search" placeholder="بحث بالاسم، أو الرقم التسلسلي، أو اسم الفحص، أو التاريخ" style="max-width:520px;margin:0;">
+        <span class="muted">مرتبة حسب السنة ← الشهر ← اليوم. كل نتيجة محفوظة أو مطبوعة تبقى هنا.</span>
       </div>
       <div id="r-list"></div>
     </div>
@@ -264,122 +289,78 @@
   const fmtDate = iso => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
   const fmtTime = ms => ms ? new Date(ms).toLocaleString("ar-SD") : "";
   const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-  const priceNum = s => Number(String(s ?? "").replace(/\D/g, "")) || 0;
 
-  /* ================= Report catalogue (follows the lab's printed form) ================= */
-  const SECTION_ORDER = ["cbc", "esr", "general", "urine", "deposit", "stool", "microscopic", "biochem", "serology", "hormones", "typhoid"];
-  const SECTIONS = {
-    cbc: { title: "Hematology Report (CBC)", kind: "table", cols: ["Test", "Result", "Ref. Values", "Units"], rows: [
-      { label: "WBC", ref: "4.0 – 11.0", unit: "x10³/µL" }, { label: "RBC", ref: "4.0 – 5.5", unit: "x10⁶/µL" },
-      { label: "HGB", ref: "11.0 – 17.0", unit: "g/dL" }, { label: "HCT", ref: "37 – 54", unit: "%" },
-      { label: "MCV", ref: "80 – 100", unit: "fL" }, { label: "MCH", ref: "26 – 32", unit: "Pg" },
-      { label: "MCHC", ref: "32 – 36", unit: "g/dL" }, { label: "PLT", ref: "150 – 450", unit: "x10³/µL" },
-      { label: "Lymphocytes", ref: "20 – 45", unit: "%" }, { label: "Neutrophils", ref: "45 – 75", unit: "%" },
-      { label: "Monocytes", ref: "2 – 10", unit: "%" }, { label: "Eosinophils", ref: "1 – 6", unit: "%" },
-      { label: "Basophils", ref: "0 – 1", unit: "%" } ] },
-    esr: { title: "ESR", kind: "table", cols: ["Test", "Result", "Ref. Values", "Units"], rows: [ { label: "ESR", ref: "", unit: "mm/hr" } ] },
-    general: { title: "General Examination", kind: "table", simple: true, cols: ["Tests", "Results"], rows: [
-      { label: "BFFM" }, { label: "SPP" }, { label: "Stage" }, { label: "Density" } ] },
-    urine: { title: "Urine General", kind: "pairs", items: ["Colour", "Reaction", "Albumin", "Sugar", "Acetone", "Bile pigment"] },
-    deposit: { title: "Deposit Exam", kind: "pairs", items: ["Pus cells (/HPF)", "RBCs (/HPF)", "Epith cells", "Crystals", "Cast", "Ova", "Other"] },
-    stool: { title: "Stool General", kind: "pairs", items: ["Consistency", "Colour", "Reaction", "Mucus", "Blood", "Worms"] },
-    microscopic: { title: "Microscopic Exam", kind: "pairs", items: ["Pus cell", "RBCs", "Ova", "Cyst", "Trophozoite", "Undigested food", "Other"] },
-    biochem: { title: "Biochemistry", kind: "table", cols: ["Test", "Result", "Ref. Values", "Units"], rows: [
-      { label: "FBS", ref: "", unit: "" }, { label: "RBS", ref: "", unit: "" }, { label: "HbA1c", ref: "", unit: "" }, { label: "Uric Acid", ref: "", unit: "" } ] },
-    serology: { title: "Serology", kind: "table", cols: ["Test", "Result", "Ref. Values", "Units"], rows: [
-      { label: "Dengue", ref: "", unit: "" }, { label: "H. pylori (Stool)", ref: "", unit: "" }, { label: "H. pylori (Blood)", ref: "", unit: "" },
-      { label: "Brucella", ref: "", unit: "" }, { label: "ASO", ref: "", unit: "" }, { label: "CRP", ref: "", unit: "mg/L" } ] },
-    hormones: { title: "Hormones", kind: "table", cols: ["Test", "Result", "Ref. Values", "Units"], rows: [
-      { label: "FSH", ref: "", unit: "" }, { label: "LH", ref: "", unit: "" }, { label: "Prolactin", ref: "", unit: "" },
-      { label: "Estradiol", ref: "", unit: "" }, { label: "Progesterone", ref: "", unit: "" }, { label: "AMH", ref: "", unit: "" },
-      { label: "hCG", ref: "", unit: "" } ] },
-    typhoid: { title: "Test ICT for typhoid", kind: "table", simple: true, cols: ["Test", "Result"], rows: [ { label: "IgM" }, { label: "IgG" } ] }
-  };
-
-  /* Which printed section each lab test belongs to (matched by the test's name) */
-  const TEST_MAP = [
-    { match: "تعداد الدم", sec: { cbc: "ALL" } },
-    { match: "معدل الترسيب", sec: { esr: "ALL" } },
-    { match: "الملاريا", sec: { general: "ALL" } },
-    { match: "التيفويد", sec: { typhoid: "ALL" } },
-    { match: "البول", sec: { urine: "ALL", deposit: "ALL" } },
-    { match: "التراكمي", sec: { biochem: ["HbA1c"] } },
-    { match: "حمض اليوريك", sec: { biochem: ["Uric Acid"] } },
-    { match: "فحص السكر", sec: { biochem: ["FBS", "RBS"] } },
-    { match: "جرثومة المعدة (من البراز)", sec: { serology: ["H. pylori (Stool)"] } },
-    { match: "جرثومة المعدة (من الدم)", sec: { serology: ["H. pylori (Blood)"] } },
-    { match: "البراز", sec: { stool: "ALL", microscopic: "ALL" } },
-    { match: "الضنك", sec: { serology: ["Dengue"] } },
-    { match: "الحمى المالطية", sec: { serology: ["Brucella"] } },
-    { match: "التهاب اللوزتين", sec: { serology: ["ASO"] } },
-    { match: "بروتين الالتهاب", sec: { serology: ["CRP"] } },
-    { match: "الحمل", sec: { hormones: ["hCG"] } },
-    { match: "المنبه للجريبات", sec: { hormones: ["FSH"] } },
-    { match: "الملوتن", sec: { hormones: ["LH"] } },
-    { match: "البرولاكتين", sec: { hormones: ["Prolactin"] } },
-    { match: "الإستراديول", sec: { hormones: ["Estradiol"] } },
-    { match: "البروجسترون", sec: { hormones: ["Progesterone"] } },
-    { match: "مضاد مولر", sec: { hormones: ["AMH"] } }
-  ];
-
-  /* Test categories (tabs) and the routine set */
+  /* ================= Test library (general use, any lab) =================
+     Each panel: key, title (as printed), cat (tab), kind: table | simple | pairs.
+     rows: [label, unit, reference]. Reference values are left empty unless known for the lab. */
   const CATS = [
     { key: "routine", title: "الروتين", icon: "⭐" },
     { key: "blood", title: "الدم والطفيليات", icon: "🩸" },
     { key: "urine", title: "البول والبراز", icon: "🧪" },
-    { key: "chem", title: "السكر والكيمياء", icon: "🍬" },
-    { key: "sero", title: "المصل والالتهاب", icon: "🦠" },
+    { key: "chem", title: "الكيمياء الحيوية", icon: "🍬" },
+    { key: "thyroid", title: "الغدة الدرقية", icon: "🦋" },
     { key: "horm", title: "الهرمونات والحمل", icon: "🌸" },
+    { key: "iron", title: "الحديد والفيتامينات", icon: "💊" },
+    { key: "sero", title: "المصل والالتهابات", icon: "🦠" },
+    { key: "coag", title: "التخثر", icon: "🩹" },
+    { key: "tumor", title: "الأورام والقلب", icon: "❤️" },
+    { key: "micro", title: "الزراعة والمسحات", icon: "🔬" },
     { key: "other", title: "أخرى", icon: "📋" }
   ];
-  const ROUTINE_RE = /تعداد الدم|معدل الترسيب|الملاريا|تحليل البول|تحليل البراز|فحص السكر/;
-  const isRoutine = t => ROUTINE_RE.test(t.name || "");
-  function categoryOf(t) {
-    const n = t.name || "";
-    if (/تعداد الدم|معدل الترسيب|الملاريا/.test(n)) return "blood";
-    if (/البول|البراز/.test(n)) return "urine";
-    if (/السكر|اليوريك/.test(n)) return "chem";
-    if (/الحمى|التيفويد|الضنك|الالتهاب|اللوزتين|جرثومة/.test(n)) return "sero";
-    if (/الهرمون|الحمل|البرولاكتين|الإستراديول|البروجسترون|مولر|الملوتن|المنبه/.test(n)) return "horm";
-    return "other";
-  }
+  const BUILTIN = [
+    { key: "cbc", title: "Hematology Report (CBC)", cat: "routine", rows: [
+      ["WBC","x10³/µL","4.0 – 11.0"],["RBC","x10⁶/µL","4.0 – 5.5"],["HGB","g/dL","11.0 – 17.0"],["HCT","%","37 – 54"],
+      ["MCV","fL","80 – 100"],["MCH","Pg","26 – 32"],["MCHC","g/dL","32 – 36"],["PLT","x10³/µL","150 – 450"],
+      ["Lymphocytes","%","20 – 45"],["Neutrophils","%","45 – 75"],["Monocytes","%","2 – 10"],["Eosinophils","%","1 – 6"],
+      ["Basophils","%","0 – 1"],["RDW-CV","%",""],["MPV","fL",""] ] },
+    { key: "esr", title: "ESR", cat: "routine", rows: [["ESR","mm/hr",""]] },
+    { key: "malaria", title: "General Examination", cat: "routine", kind: "simple", rows: [["BFFM","",""],["SPP","",""],["Stage","",""],["Density","",""]] },
+    { key: "urine", title: "Urine General", cat: "routine", kind: "pairs", items: ["Colour","Appearance","Reaction (pH)","Specific gravity","Albumin","Sugar","Acetone","Bile pigment","Blood","Bilirubin","Urobilinogen","Nitrite","Leukocyte esterase"] },
+    { key: "stool", title: "Stool General", cat: "routine", kind: "pairs", items: ["Consistency","Colour","Reaction","Mucus","Blood","Worms","Occult blood","Fat globules"] },
+    { key: "urine_dep", title: "Deposit Exam", cat: "urine", kind: "pairs", items: ["Pus cells (/HPF)","RBCs (/HPF)","Epith cells","Crystals","Cast","Yeast cells","Bacteria","Ova","Other"] },
+    { key: "stool_micro", title: "Microscopic Exam", cat: "urine", kind: "pairs", items: ["Pus cell","RBCs","Ova","Cyst","Trophozoite","Undigested food","Yeast","Other"] },
+    { key: "culture_urine", title: "Urine Culture", cat: "micro", rows: [["Growth","",""],["Organism","",""],["Colony count","CFU/mL",""],["Sensitivity","",""]] },
+    { key: "culture_stool", title: "Stool Culture", cat: "micro", rows: [["Growth","",""],["Organism","",""],["Sensitivity","",""]] },
+    { key: "smear", title: "Peripheral Blood Film", cat: "micro", rows: [["RBC morphology","",""],["WBC morphology","",""],["Platelets","",""],["Parasites","",""]] },
+    { key: "special", title: "Special Hematology", cat: "blood", rows: [["ABO group","",""],["Rh factor","",""],["Sickling test","",""],["G6PD screen","",""],["Reticulocyte count","%",""]] },
+    { key: "glucose", title: "Glucose", cat: "chem", rows: [["FBS","mg/dL",""],["RBS","mg/dL",""],["2-hr Post-prandial","mg/dL",""],["HbA1c","%",""]] },
+    { key: "kidney", title: "Kidney Function", cat: "chem", rows: [["Urea","mg/dL",""],["BUN","mg/dL",""],["Creatinine","mg/dL",""],["Uric Acid","mg/dL",""],["eGFR","mL/min/1.73m²",""]] },
+    { key: "liver", title: "Liver Function", cat: "chem", rows: [["Total Bilirubin","mg/dL",""],["Direct Bilirubin","mg/dL",""],["Indirect Bilirubin","mg/dL",""],["ALT (SGPT)","U/L",""],["AST (SGOT)","U/L",""],["ALP","U/L",""],["GGT","U/L",""],["Total Protein","g/dL",""],["Albumin","g/dL",""],["Globulin","g/dL",""]] },
+    { key: "lipid", title: "Lipid Profile", cat: "chem", rows: [["Total Cholesterol","mg/dL",""],["Triglycerides","mg/dL",""],["HDL Cholesterol","mg/dL",""],["LDL Cholesterol","mg/dL",""],["VLDL","mg/dL",""],["Chol / HDL ratio","",""]] },
+    { key: "electro", title: "Electrolytes", cat: "chem", rows: [["Sodium (Na)","mmol/L",""],["Potassium (K)","mmol/L",""],["Chloride (Cl)","mmol/L",""],["Calcium","mg/dL",""],["Phosphorus","mg/dL",""],["Magnesium","mg/dL",""]] },
+    { key: "enzymes", title: "Cardiac & Pancreatic Enzymes", cat: "chem", rows: [["CK (Total)","U/L",""],["LDH","U/L",""],["Amylase","U/L",""],["Lipase","U/L",""]] },
+    { key: "thyroid", title: "Thyroid Profile", cat: "thyroid", rows: [["TSH","µIU/mL",""],["Free T4","ng/dL",""],["Free T3","pg/mL",""],["Total T4","µg/dL",""],["Total T3","ng/dL",""]] },
+    { key: "hormones", title: "Hormones", cat: "horm", rows: [["FSH","mIU/mL",""],["LH","mIU/mL",""],["Prolactin","ng/mL",""],["Estradiol","pg/mL",""],["Progesterone","ng/mL",""],["AMH","ng/mL",""],["Testosterone","ng/dL",""]] },
+    { key: "pregnancy", title: "Pregnancy", cat: "horm", rows: [["Pregnancy test (urine)","",""],["hCG (quantitative)","mIU/mL",""]] },
+    { key: "iron", title: "Iron Studies", cat: "iron", rows: [["Serum Iron","µg/dL",""],["TIBC","µg/dL",""],["Transferrin Saturation","%",""],["Ferritin","ng/mL",""]] },
+    { key: "vitamins", title: "Vitamins", cat: "iron", rows: [["Vitamin B12","pg/mL",""],["Folate (Folic acid)","ng/mL",""],["Vitamin D (25-OH)","ng/mL",""]] },
+    { key: "typhoid", title: "Test ICT for typhoid", cat: "sero", kind: "simple", rows: [["IgM",""],["IgG",""]] },
+    { key: "widal", title: "Widal Test", cat: "sero", rows: [["Widal O","titer",""],["Widal H","titer",""],["Widal AH","titer",""],["Widal BH","titer",""]] },
+    { key: "serology", title: "Serology", cat: "sero", rows: [["Dengue (NS1 / IgM / IgG)","",""],["Brucella (SAT)","titer",""],["ASO","IU/mL",""],["CRP","mg/L",""],["H. pylori (Stool Ag)","",""],["H. pylori (Blood Ab)","",""],["Rheumatoid Factor","IU/mL",""],["HBsAg","",""],["Anti-HCV","",""],["HIV I & II","",""],["VDRL / RPR","",""],["Toxoplasma IgG","IU/mL",""],["Toxoplasma IgM","",""],["Rubella IgG","IU/mL",""]] },
+    { key: "coag", title: "Coagulation", cat: "coag", rows: [["PT","sec",""],["INR","",""],["aPTT","sec",""],["Fibrinogen","mg/dL",""],["D-dimer","ng/mL",""],["Bleeding time","min",""],["Clotting time","min",""]] },
+    { key: "tumor", title: "Tumor Markers", cat: "tumor", rows: [["PSA (total)","ng/mL",""],["CEA","ng/mL",""],["AFP","ng/mL",""],["CA 15-3","U/mL",""],["CA 19-9","U/mL",""],["CA 125","U/mL",""]] },
+    { key: "cardiac", title: "Cardiac Markers", cat: "tumor", rows: [["Troponin I","ng/mL",""],["CK-MB","U/L",""]] }
+  ];
+  const ROUTINE_KEYS = ["cbc", "esr", "malaria", "urine", "stool", "glucose"];
+  let LIBRARY = [...BUILTIN];   // built-in panels + custom panels saved by the lab
+  const panelOf = key => LIBRARY.find(p => p.key === key);
+  const panelKind = p => p.kind || "table";
 
-  /* The rows and inputs for a list of requested tests (no values yet) */
-  function buildSkeleton(tests) {
-    const need = {}; const generic = [];
-    tests.forEach(t => {
-      const rule = TEST_MAP.find(r => (t.name || "").includes(r.match));
-      if (!rule) { generic.push(t); return; }
-      Object.entries(rule.sec).forEach(([sec, rows]) => {
-        if (rows === "ALL") need[sec] = "ALL";
-        else if (need[sec] !== "ALL") { need[sec] = need[sec] || new Set(); rows.forEach(r => need[sec].add(r)); }
-      });
+  /* The printed/entry rows for a list of selected panels (in library order) */
+  function buildSkeleton(keys) {
+    return LIBRARY.filter(p => keys.includes(p.key)).map(p => {
+      if (panelKind(p) === "pairs") return { sec: p.key, title: p.title, kind: "pairs", items: p.items.map(l => ({ label: l, slug: slug(l) })) };
+      return { sec: p.key, title: p.title, kind: "table", simple: panelKind(p) === "simple",
+        cols: panelKind(p) === "simple" ? ["Test", "Result"] : ["Test", "Result", "Ref. Values", "Units"],
+        rows: p.rows.map(r => ({ label: r[0], slug: slug(r[0]), unit: r[1] || "", ref: r[2] || "" })) };
     });
-    const out = [];
-    SECTION_ORDER.forEach(sec => {
-      if (!need[sec]) return;
-      const cat = SECTIONS[sec];
-      if (cat.kind === "pairs") {
-        out.push({ sec, title: cat.title, kind: "pairs", items: cat.items.map(l => ({ label: l, slug: slug(l) })) });
-      } else {
-        const rows = cat.rows.filter(r => need[sec] === "ALL" || need[sec].has(r.label))
-          .map(r => ({ label: r.label, slug: slug(r.label), ref: r.ref || "", unit: r.unit || "" }));
-        out.push({ sec, title: cat.title, kind: "table", simple: !!cat.simple, cols: cat.cols, rows });
-      }
-    });
-    if (generic.length) {
-      out.push({ sec: "gen", title: "Other Tests", kind: "table", simple: false, cols: ["Test", "Result", "Ref. Values", "Units"],
-        rows: generic.map(t => ({ label: t.name, slug: slug(t.id), ref: "", unit: "" })) });
-    }
-    return out;
   }
-
   const valueOf = (results, sec, s, field, fallback = "") => {
     const v = results ? results[`${sec}__${s}__${field}`] : undefined;
     return v !== undefined && v !== "" ? v : fallback;
   };
 
-  /* The printed record (snapshot): patient data and the values, saved with each print */
+  /* The record: patient data and every value, kept with each print or archived copy */
   function buildSnapshot(patient, skeleton, results) {
     return {
       patient: { id: patient.id, name: patient.name || "", age: patient.age || "", gender: patient.gender || "",
@@ -389,49 +370,54 @@
         : { title: s.title, kind: "table", simple: s.simple, cols: s.cols,
             rows: s.rows.map(r => ({ label: r.label, res: valueOf(results, s.sec, r.slug, "res"),
               ref: valueOf(results, s.sec, r.slug, "ref", r.ref), unit: valueOf(results, s.sec, r.slug, "unit", r.unit) })) }),
+      tests: skeleton.map(s => s.title),
       createdAt: Date.now()
     };
   }
 
-  /* Input form for entering results */
+  /* Entry form: one collapsible block per selected panel */
   function renderEntry(skeleton, results) {
     if (!skeleton.length) return '<p class="muted">لم تُختر فحوصات بعد. اختر من الأقسام أعلاه ثم احفظ.</p>';
-    return skeleton.map(s => {
+    return skeleton.map((s, i) => {
+      let body;
       if (s.kind === "pairs") {
-        return `<div class="entry-sec"><div class="entry-bar">${esc(s.title)}</div><div class="pair-grid">` +
-          s.items.map(i => `<label>${esc(i.label)}<input data-k="${s.sec}__${i.slug}__res" value="${esc(valueOf(results, s.sec, i.slug, "res"))}"></label>`).join("") +
-          `</div></div>`;
+        body = `<div class="pair-grid">` + s.items.map(it => `<label>${esc(it.label)}<input data-k="${s.sec}__${it.slug}__res" value="${esc(valueOf(results, s.sec, it.slug, "res"))}"></label>`).join("") + `</div>`;
+      } else if (s.simple) {
+        body = `<table class="entry-table"><thead><tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th></tr></thead><tbody>` +
+          s.rows.map(r => `<tr><td>${tx(r.label)}</td><td><input data-k="${s.sec}__${r.slug}__res" value="${esc(valueOf(results, s.sec, r.slug, "res"))}"></td></tr>`).join("") + `</tbody></table>`;
+      } else {
+        body = `<table class="entry-table"><thead><tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th><th>${esc(s.cols[2])}</th><th>${esc(s.cols[3])}</th></tr></thead><tbody>` +
+          s.rows.map(r => `<tr><td>${tx(r.label)}</td>
+            <td><input data-k="${s.sec}__${r.slug}__res" value="${esc(valueOf(results, s.sec, r.slug, "res"))}"></td>
+            <td><input data-k="${s.sec}__${r.slug}__ref" value="${esc(valueOf(results, s.sec, r.slug, "ref", r.ref))}"></td>
+            <td><input data-k="${s.sec}__${r.slug}__unit" value="${esc(valueOf(results, s.sec, r.slug, "unit", r.unit))}"></td></tr>`).join("") + `</tbody></table>`;
       }
-      const head = s.simple ? `<tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th></tr>`
-        : `<tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th><th>${esc(s.cols[2])}</th><th>${esc(s.cols[3])}</th></tr>`;
-      const rows = s.rows.map(r => s.simple
-        ? `<tr><td>${tx(r.label)}</td><td><input data-k="${s.sec}__${r.slug}__res" value="${esc(valueOf(results, s.sec, r.slug, "res"))}"></td></tr>`
-        : `<tr><td>${tx(r.label)}</td>
-             <td><input data-k="${s.sec}__${r.slug}__res" value="${esc(valueOf(results, s.sec, r.slug, "res"))}"></td>
-             <td><input data-k="${s.sec}__${r.slug}__ref" value="${esc(valueOf(results, s.sec, r.slug, "ref", r.ref))}"></td>
-             <td><input data-k="${s.sec}__${r.slug}__unit" value="${esc(valueOf(results, s.sec, r.slug, "unit", r.unit))}"></td></tr>`).join("");
-      return `<div class="entry-sec"><div class="entry-bar">${esc(s.title)}</div><table class="entry-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+      return `<details class="ent" ${i < 3 ? "open" : ""}><summary>${esc(s.title)}</summary><div class="body">${body}</div></details>`;
     }).join("");
   }
 
-  /* The printed report */
+  /* The printed report: only the values that were entered are printed */
   function renderReport(snap) {
     const p = snap.patient;
     const sections = snap.sections.map(s => {
       if (s.kind === "pairs") {
+        const items = s.items.filter(i => i.res !== "");
+        if (!items.length) return "";
         let rows = "";
-        for (let i = 0; i < s.items.length; i += 2) {
-          const a = s.items[i], b = s.items[i + 1];
+        for (let i = 0; i < items.length; i += 2) {
+          const a = items[i], b = items[i + 1];
           rows += `<tr><td>${esc(a.label)}: <b>${tx(a.res)}</b></td><td>${b ? `${esc(b.label)}: <b>${tx(b.res)}</b>` : ""}</td></tr>`;
         }
         return `<div class="sec"><div class="bar-r">${esc(s.title)}</div><table class="pairs">${rows}</table></div>`;
       }
+      const rows = s.rows.filter(r => r.res !== "");
+      if (!rows.length) return "";
       const head = s.simple ? `<tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th></tr>`
         : `<tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th><th>${esc(s.cols[2])}</th><th>${esc(s.cols[3])}</th></tr>`;
-      const rows = s.rows.map(r => s.simple
+      const body = rows.map(r => s.simple
         ? `<tr><td>${tx(r.label)}</td><td>${tx(r.res)}</td></tr>`
         : `<tr><td>${tx(r.label)}</td><td>${tx(r.res)}</td><td>${tx(r.ref)}</td><td>${tx(r.unit)}</td></tr>`).join("");
-      return `<div class="sec"><div class="bar-r">${esc(s.title)}</div><table class="grid"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+      return `<div class="sec"><div class="bar-r">${esc(s.title)}</div><table class="grid"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
     }).join("");
 
     return `<div class="paper">
@@ -445,7 +431,7 @@
               <td class="ar"><b>معمل الرضوان للتحاليل الطبية</b><br><b>د / أسماء بشير احمد اسماعيل</b><br>بكالوريوس علوم المختبرات – ام درمان الاسلامية<br>ماجستير علوم المختبرات – جامعة النيلين</td>
             </tr></table>
           </div>
-          <div class="gold-line"></div>
+          <div class="hline"></div>
           <table class="pinfo">
             <tr><td><b>ID:</b> ${tx(p.id)}</td><td><b>Name:</b> ${tx(p.name)}</td><td><b>Age:</b> ${tx(p.age)}</td><td><b>Gender:</b> ${tx(p.gender)}</td></tr>
             <tr><td colspan="2"><b>Date:</b> ${esc(fmtDate(p.date))}</td><td colspan="2"><b>Address:</b> ${tx(p.address)}</td></tr>
@@ -453,7 +439,7 @@
           </table>
         </td></tr></thead>
         <tfoot><tr><td><div class="spacer"></div></td></tr></tfoot>
-        <tbody><tr><td>${sections || '<p>لا توجد نتائج.</p>'}</td></tr></tbody>
+        <tbody><tr><td>${sections || '<p>لا توجد نتائج مدخلة.</p>'}</td></tr></tbody>
       </table>
       <div class="pfoot">
         <div class="sig"><span>Signature:</span><span class="sigline"></span></div>
@@ -462,7 +448,7 @@
     </div>`;
   }
 
-  /* ================= Printing and previews ================= */
+  /* ================= Printing, preview and archive ================= */
   let currentSnap = null;
   function openPreview(snap) {
     currentSnap = snap;
@@ -470,15 +456,17 @@
     $("print-area").classList.add("show");
     $("overlay-bar").hidden = false;
   }
-  function closePreview() {
-    $("print-area").classList.remove("show");
-    $("overlay-bar").hidden = true;
+  function closePreview() { $("print-area").classList.remove("show"); $("overlay-bar").hidden = true; }
+  async function saveArchive(snap, source) {
+    await addDoc(collection(db, "prints"), {
+      patientId: snap.patient.id, patientName: snap.patient.name, date: snap.patient.date,
+      tests: snap.tests || [], printedAt: Date.now(), source, snapshot: snap
+    });
   }
   async function printSnapshot(snap, save) {
     if (save) {
-      try {
-        await addDoc(collection(db, "prints"), { patientId: snap.patient.id, patientName: snap.patient.name, printedAt: Date.now(), snapshot: snap });
-      } catch (e) { alert("تعذّر حفظ سجل الطباعة، ولكن يمكنك الطباعة الآن."); }
+      try { await saveArchive(snap, "print"); }
+      catch (e) { alert("تعذّر حفظ السجل في الأرشيف، ولكن يمكنك الطباعة الآن."); }
     }
     $("print-area").innerHTML = renderReport(snap);
     document.body.classList.add("printing");
@@ -508,8 +496,19 @@
     }
     me = snap.data();
     $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+    await loadLibrary();
     loadPatients();
   });
+
+  /* Custom panels saved by the lab are added to the library for everyone with access */
+  async function loadLibrary() {
+    try {
+      const snap = await getDocs(collection(db, "labcatalog"));
+      const custom = snap.docs.map(d => ({ key: d.id, ...d.data() }));
+      LIBRARY = [...BUILTIN, ...custom];
+    } catch (e) { LIBRARY = [...BUILTIN]; }
+    $("c-cat").innerHTML = CATS.map(c => `<option value="${c.key}">${c.title}</option>`).join("");
+  }
 
   /* ================= Tabs ================= */
   document.querySelectorAll(".tabs [data-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -517,8 +516,8 @@
     document.querySelectorAll(".tabs [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
     $("tab-patients").hidden = name !== "patients";
     $("tab-work").hidden = name !== "work";
-    $("tab-prints").hidden = name !== "prints";
-    if (name === "prints") loadPrints();
+    $("tab-archive").hidden = name !== "archive";
+    if (name === "archive") loadArchive();
     if (name === "work") openWork(currentPatientId);
   }
 
@@ -538,17 +537,17 @@
     if (!list.length) { $("p-list").innerHTML = '<p class="muted">لا يوجد مرضى مطابقون.</p>'; return; }
     $("p-list").innerHTML = list.map(p => `
       <div class="row">
-        <div><b>${esc(p.name)}</b> <span class="muted">· ID: ${esc(p.id)} · ${esc(fmtDate(p.date))}</span></div>
+        <div><b>${tx(p.name)}</b> <span class="muted">· ID: ${esc(p.id)} · ${esc(fmtDate(p.date))}</span></div>
         <div>
-          <button class="btn gold" data-open="${esc(p.id)}" type="button">الفحوصات والنتائج</button>
-          <button class="btn light" data-edit="${esc(p.id)}" type="button">تعديل البيانات</button>
-          <button class="btn danger" data-delp="${esc(p.id)}" type="button">حذف</button>
+          <button class="btn gold small" data-open="${esc(p.id)}" type="button">الفحوصات والنتائج</button>
+          <button class="btn light small" data-edit="${esc(p.id)}" type="button">تعديل البيانات</button>
+          <button class="btn danger small" data-delp="${esc(p.id)}" type="button">حذف</button>
         </div>
       </div>`).join("");
     document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => { currentPatientId = b.dataset.open; showTab("work"); }));
     document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openPatientForm(b.dataset.edit)));
     document.querySelectorAll("[data-delp]").forEach(b => b.addEventListener("click", async () => {
-      if (!confirm("حذف المريض وكل نتائجه؟ النتائج المطبوعة سابقاً تبقى في سجل الطباعة.")) return;
+      if (!confirm("حذف المريض وكل نتائجه؟ النسخ المحفوظة في الأرشيف تبقى.")) return;
       await deleteDoc(doc(db, "patients", b.dataset.delp));
       if (currentPatientId === b.dataset.delp) currentPatientId = null;
       loadPatients();
@@ -572,7 +571,7 @@
     f.age.value = p?.age ?? "";
     f.gender.value = p?.gender ?? "";
     f.address.value = p?.address ?? "";
-    f.referredBy.value = p?.referredBy ?? "";
+    f.referredBy.value = p ? (p.referredBy ?? "") : (me?.displayName || "");
     f.date.value = p?.date ?? today();
     $("p-form-card").hidden = false;
     $("p-msg").textContent = "";
@@ -603,7 +602,6 @@
   });
 
   /* ================= 2. Tests and results ================= */
-  let testsCache = [];
   let currentPatient = null;
 
   async function openWork(id) {
@@ -611,10 +609,6 @@
     const snap = await getDoc(doc(db, "patients", id));
     if (!snap.exists()) { $("w-empty").hidden = false; $("w-body").hidden = true; return; }
     currentPatient = { id: snap.id, ...snap.data() };
-    if (!testsCache.length) {
-      const ts = await getDocs(query(collection(db, "tests"), orderBy("order")));
-      testsCache = ts.docs.map(d => ({ id: d.id, ...d.data() }));
-    }
     $("w-empty").hidden = true; $("w-body").hidden = false;
     $("w-title").textContent = `${currentPatient.name} · ID: ${currentPatient.id}`;
     $("w-info").textContent = `التاريخ: ${fmtDate(currentPatient.date)}${currentPatient.age ? " · العمر: " + currentPatient.age : ""}${currentPatient.referredBy ? " · محال من: " + currentPatient.referredBy : ""}`;
@@ -622,23 +616,23 @@
     renderEntryForPatient();
   }
 
-  /* Tabbed test picker: routine tab first, then each category */
+  /* Category tabs: routine first; a panel can be picked from its own tab or from the routine tab */
   function renderTestPicker() {
     const picked = new Set(currentPatient.tests || []);
     const byCat = {};
     CATS.forEach(c => byCat[c.key] = []);
-    testsCache.forEach(t => {
-      byCat[categoryOf(t)].push(t);
-      if (isRoutine(t) && categoryOf(t) !== "routine") byCat.routine.push(t);
+    LIBRARY.forEach(p => {
+      const cat = p.cat || "other";
+      (byCat[cat] || byCat.other).push(p);
+      if (ROUTINE_KEYS.includes(p.key) && cat !== "routine") byCat.routine.push(p);
     });
-    const chip = t => `<label class="chip ${picked.has(t.id) ? "on" : ""}">
-        <input type="checkbox" name="wt" value="${esc(t.id)}" ${picked.has(t.id) ? "checked" : ""} hidden>
-        <b>${tx(t.name)}</b>${t.code ? `<span class="muted">(${esc(t.code)})</span>` : ""}
-        <em>${esc(t.price)}</em></label>`;
+    const chip = p => `<label class="chip ${picked.has(p.key) ? "on" : ""}" data-key="${esc(p.key)}">
+        <input type="checkbox" name="wt" value="${esc(p.key)}" ${picked.has(p.key) ? "checked" : ""} hidden>
+        <span class="dot"></span><span>${tx(p.title)}</span></label>`;
     const tabs = CATS.map((c, i) => `<button type="button" data-cat="${c.key}" class="${i === 0 ? "active" : ""}">${c.icon} ${c.title}<span class="cnt">${byCat[c.key].length}</span></button>`).join("");
     const panels = CATS.map((c, i) => `<div class="panel" data-panel="${c.key}" ${i === 0 ? "" : "hidden"}>
-        ${c.key === "routine" ? `<div class="row" style="border:0;padding:4px 0 10px;"><span class="muted">الفحوصات الروتينية الأكثر طلباً، تظهر هنا لتكون في متناول اليد.</span><button type="button" class="btn gold" id="w-routine-all">تحديد كل الروتين</button></div>` : ""}
-        <div class="chips">${byCat[c.key].map(chip).join("") || '<p class="muted">لا توجد فحوصات في هذا القسم.</p>'}</div>
+        ${c.key === "routine" ? `<div class="row" style="border:0;padding:4px 0 10px;"><span class="muted">الفحوصات الروتينية الأكثر طلباً في متناول اليد.</span><button type="button" class="btn gold small" id="w-routine-all">تحديد كل الروتين</button></div>` : ""}
+        <div class="chips">${byCat[c.key].map(chip).join("") || '<p class="muted">لا توجد فحوصات في هذا القسم بعد.</p>'}</div>
       </div>`).join("");
     $("w-cats").innerHTML = `<div class="cat-tabs">${tabs}</div>${panels}`;
 
@@ -648,38 +642,29 @@
     }));
     document.querySelectorAll("#w-cats label.chip").forEach(l => l.addEventListener("click", e => {
       e.preventDefault();
-      const cb = l.querySelector("input");
-      setTest(cb.value, !cb.checked);
+      setTest(l.dataset.key, !l.querySelector("input").checked);
     }));
-    $("w-routine-all")?.addEventListener("click", () => {
-      document.querySelectorAll('#w-cats [data-panel="routine"] input[name="wt"]').forEach(cb => setTest(cb.value, true));
-    });
+    $("w-routine-all")?.addEventListener("click", () => ROUTINE_KEYS.forEach(k => setTest(k, true)));
     syncChips(); updateSummary();
   }
-  /* The same test can appear in two tabs; both checkboxes always move together */
-  function setTest(id, on) {
-    document.querySelectorAll('#w-cats input[name="wt"]').forEach(cb => { if (cb.value === id) cb.checked = on; });
+  function setTest(key, on) {
+    document.querySelectorAll('#w-cats input[name="wt"]').forEach(cb => { if (cb.value === key) cb.checked = on; });
     syncChips(); updateSummary();
   }
   function syncChips() {
-    document.querySelectorAll("#w-cats input[name=wt]").forEach(cb => {
-      cb.closest("label").classList.toggle("on", cb.checked);
+    document.querySelectorAll("#w-cats label.chip").forEach(l => {
+      l.classList.toggle("on", l.querySelector("input").checked);
     });
   }
-  function selectedTests() {
-    const ids = new Set([...document.querySelectorAll('#w-cats input[name="wt"]:checked')].map(c => c.value));
-    return testsCache.filter(t => ids.has(t.id));
+  function selectedKeys() {
+    return [...new Set([...document.querySelectorAll('#w-cats input[name="wt"]:checked')].map(c => c.value))];
   }
   function updateSummary() {
-    const sel = selectedTests();
-    const total = sel.reduce((s, t) => s + priceNum(t.price), 0);
-    $("w-sum").innerHTML = `<span>عدد الفحوصات المختارة: ${sel.length}</span><span>المجموع التقديري: ${total.toLocaleString("en-US")} جنيه</span>`;
+    $("w-sum").innerHTML = `<span>عدد الفحوصات المختارة: ${selectedKeys().length}</span>`;
   }
 
   function renderEntryForPatient() {
-    const picked = new Set(currentPatient.tests || []);
-    const requested = testsCache.filter(t => picked.has(t.id));
-    $("w-entry").innerHTML = renderEntry(buildSkeleton(requested), currentPatient.results || {});
+    $("w-entry").innerHTML = renderEntry(buildSkeleton(currentPatient.tests || []), currentPatient.results || {});
   }
   function collectEntry() {
     const out = {};
@@ -688,13 +673,27 @@
   }
 
   $("w-save-tests").addEventListener("click", async () => {
-    const ids = selectedTests().map(t => t.id);
+    const keys = selectedKeys();
     try {
-      await updateDoc(doc(db, "patients", currentPatient.id), { tests: ids });
-      currentPatient.tests = ids;
+      await updateDoc(doc(db, "patients", currentPatient.id), { tests: keys });
+      currentPatient.tests = keys;
       flash("w-tests-msg", true, "تم حفظ الفحوصات المطلوبة.");
       renderEntryForPatient();
     } catch (e) { flash("w-tests-msg", false, "تعذّر الحفظ."); }
+  });
+
+  /* Add a test that is not in the library: saved for all future use */
+  $("c-save").addEventListener("click", async () => {
+    const name = $("c-name").value.trim(), unit = $("c-unit").value.trim(), ref = $("c-ref").value.trim();
+    if (!name) { flash("c-msg", false, "اكتب اسم الفحص."); return; }
+    try {
+      const key = "custom_" + Date.now();
+      await setDoc(doc(db, "labcatalog", key), { title: name, cat: $("c-cat").value, rows: [[name, unit, ref]] });
+      LIBRARY.push({ key, title: name, cat: $("c-cat").value, rows: [[name, unit, ref]] });
+      $("c-name").value = ""; $("c-unit").value = ""; $("c-ref").value = "";
+      flash("c-msg", true, "تمت إضافة الفحص إلى المكتبة.");
+      renderTestPicker();
+    } catch (e) { flash("c-msg", false, "تعذّر الحفظ. تأكد من صلاحياتك."); }
   });
 
   $("w-save-results").addEventListener("click", async () => {
@@ -706,44 +705,72 @@
     } catch (e) { flash("w-msg", false, "تعذّر الحفظ."); }
   });
 
+  function currentSnapshot() {
+    const results = { ...(currentPatient.results || {}), ...collectEntry() };
+    return buildSnapshot(currentPatient, buildSkeleton(currentPatient.tests || []), results);
+  }
+  $("w-archive").addEventListener("click", async () => {
+    if (!(currentPatient.tests || []).length) { flash("w-msg", false, "اختر فحصاً واحداً على الأقل."); return; }
+    try {
+      await saveArchive(currentSnapshot(), "archive");
+      flash("w-msg", true, "تم حفظ نسخة في الأرشيف.");
+    } catch (e) { flash("w-msg", false, "تعذّر الحفظ في الأرشيف."); }
+  });
   $("w-preview").addEventListener("click", () => {
     if (!currentPatient) return;
-    const requested = testsCache.filter(t => (currentPatient.tests || []).includes(t.id));
-    if (!requested.length) { flash("w-msg", false, "احفظ اختيار فحص واحد على الأقل قبل المعاينة."); return; }
-    const results = { ...(currentPatient.results || {}), ...collectEntry() };
-    openPreview(buildSnapshot(currentPatient, buildSkeleton(requested), results));
+    if (!(currentPatient.tests || []).length) { flash("w-msg", false, "احفظ اختيار فحص واحد على الأقل قبل المعاينة."); return; }
+    openPreview(currentSnapshot());
   });
 
-  /* ================= 3. Printed results ================= */
-  let printsCache = [];
-  async function loadPrints() {
+  /* ================= 3. Archive (grouped by year, month and day) ================= */
+  let archiveCache = [];
+  async function loadArchive() {
     const snap = await getDocs(query(collection(db, "prints"), orderBy("printedAt", "desc")));
-    printsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderPrints();
+    archiveCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderArchive();
   }
-  function renderPrints() {
+  const dayKey = r => (r.date || new Date(r.printedAt || 0).toISOString().slice(0, 10));
+  function renderArchive() {
     const q = $("r-search").value.trim().toLowerCase();
-    const list = printsCache.filter(p => !q || String(p.patientId).toLowerCase().includes(q) || (p.patientName || "").toLowerCase().includes(q));
-    if (!list.length) { $("r-list").innerHTML = '<p class="muted">لا توجد نتائج مطبوعة بعد.</p>'; return; }
-    $("r-list").innerHTML = list.map(p => `
-      <div class="row">
-        <div><b>${esc(p.patientName)}</b> <span class="muted">· ID: ${esc(p.patientId)} · طُبعت: ${esc(fmtTime(p.printedAt))}</span></div>
+    const list = archiveCache.filter(r => !q ||
+      String(r.patientId).toLowerCase().includes(q) ||
+      (r.patientName || "").toLowerCase().includes(q) ||
+      (r.tests || []).some(t => String(t).toLowerCase().includes(q)) ||
+      dayKey(r).includes(q) || fmtDate(dayKey(r)).includes(q));
+    if (!list.length) { $("r-list").innerHTML = '<p class="muted">لا توجد نتائج مطابقة.</p>'; return; }
+
+    const tree = {};
+    list.forEach(r => {
+      const [y, m, d] = dayKey(r).split("-");
+      tree[y] = tree[y] || {}; tree[y][m] = tree[y][m] || {}; (tree[y][m][d] = tree[y][m][d] || []).push(r);
+    });
+    const monthName = m => ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"][Number(m) - 1] || m;
+    const recRow = r => `<div class="row">
+        <div><b>${tx(r.patientName)}</b> <span class="muted">· ID: ${esc(r.patientId)} · ${esc(r.source === "print" ? "مطبوعة" : "محفوظة")} · ${esc(fmtTime(r.printedAt))}</span>
+          <div class="muted">${(r.tests || []).map(t => esc(t)).join(" · ")}</div></div>
         <div>
-          <button class="btn light" data-rview="${p.id}" type="button">عرض</button>
-          <button class="btn gold" data-rprint="${p.id}" type="button">طباعة / PDF</button>
-          <button class="btn danger" data-rdel="${p.id}" type="button">حذف السجل</button>
-        </div>
-      </div>`).join("");
-    const find = id => printsCache.find(x => x.id === id)?.snapshot;
+          <button class="btn light small" data-rview="${r.id}" type="button">عرض</button>
+          <button class="btn gold small" data-rprint="${r.id}" type="button">طباعة / PDF</button>
+          <button class="btn danger small" data-rdel="${r.id}" type="button">حذف</button>
+        </div></div>`;
+    const years = Object.keys(tree).sort().reverse();
+    $("r-list").innerHTML = years.map(y => `<details class="grp" open><summary>${esc(y)}</summary><div class="inner">
+      ${Object.keys(tree[y]).sort().reverse().map(m => `<details class="grp"><summary>${esc(monthName(m))} ${esc(y)}</summary><div class="inner">
+        ${Object.keys(tree[y][m]).sort().reverse().map(d => `<details class="grp"><summary>${esc(d)}/${esc(m)}/${esc(y)} · ${tree[y][m][d].length} نتيجة</summary><div class="inner">
+          ${tree[y][m][d].map(recRow).join("")}</div></details>`).join("")}
+      </div></details>`).join("")}
+    </div></details>`).join("");
+
+    const find = id => archiveCache.find(x => x.id === id)?.snapshot;
     document.querySelectorAll("[data-rview]").forEach(b => b.addEventListener("click", () => openPreview(find(b.dataset.rview))));
     document.querySelectorAll("[data-rprint]").forEach(b => b.addEventListener("click", () => printSnapshot(find(b.dataset.rprint), false)));
     document.querySelectorAll("[data-rdel]").forEach(b => b.addEventListener("click", async () => {
-      if (!confirm("حذف هذا السجل؟")) return;
+      if (!confirm("حذف هذه النتيجة من الأرشيف نهائياً؟")) return;
       await deleteDoc(doc(db, "prints", b.dataset.rdel));
-      loadPrints();
+      loadArchive();
     }));
   }
-  $("r-search").addEventListener("input", renderPrints);
+  $("r-search").addEventListener("input", renderArchive);
 </script>
 </body>
 </html>

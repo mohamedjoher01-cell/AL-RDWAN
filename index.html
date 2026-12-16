@@ -1108,9 +1108,16 @@
     <div class="card sec-admins" style="margin-bottom:24px;">
       <h3>المشرفون</h3>
       <p style="color:#5b6474;margin-top:8px;">لإضافة مشرف: أنشئ حسابه من Firebase ← Authentication ← Users ← Add user، ثم انسخ الـ UID الخاص به والصقه هنا مع تحديد صلاحياته.</p>
+      <div style="margin-top:12px;padding:12px;border-radius:10px;background:#f3f6fb;">
+        <b>اسمي في التقارير (Referred By)</b>
+        <div class="muted" style="margin:4px 0 8px;">يُكتب تلقائياً في خانة "محال من" عند إضافة مريض جديد. مثال: Dr/Mohamed</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="owner-name" type="text" placeholder="Dr/Mohamed" style="margin:0;flex:1;min-width:200px;"><button id="owner-name-save" class="btn btn-navy" type="button">حفظ اسمي</button></div>
+        <div id="owner-name-msg" class="muted"></div>
+      </div>
       <form id="admin-form" style="margin-top:12px;">
         <input type="text" name="uid" placeholder="UID للمشرف" required>
         <input type="email" name="email" placeholder="بريد المشرف" required>
+        <input type="text" name="dname" placeholder="الاسم في التقارير (مثال: Dr/ Abubakar siddiq)">
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_tests"> إدارة الفحوصات</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_offers"> إدارة العروض</label>
         <label style="display:block;margin:6px 0;"><input type="checkbox" name="p_info"> معلومات المعمل</label>
@@ -2328,6 +2335,15 @@
     $("enable-alerts").textContent = result === "granted" ? "التنبيهات مفعّلة ✓" : "لم تُفعّل التنبيهات";
   });
 
+  /* Owner's own name for reports */
+  $("owner-name-save").addEventListener("click", async () => {
+    const v = $("owner-name").value.trim();
+    try {
+      await updateDoc(doc(db, "Admin", auth.currentUser.uid), { displayName: v });
+      $("owner-name-msg").textContent = "تم حفظ اسمك في التقارير.";
+    } catch (e) { $("owner-name-msg").textContent = "تعذّر الحفظ."; }
+  });
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2379,7 +2395,7 @@
     if (can("articles")) loadAdminArticles();
     if (can("reviews")) loadAdminReviews();
     if (can("messages")) { loadAdminMessages(); startMessageAlerts(); }
-    if (me.role === "owner") loadAdmins();
+    if (me.role === "owner") { loadAdmins(); $("owner-name").value = me.displayName || ""; }
   });
 
   /* ================= Tests ================= */
@@ -2889,6 +2905,7 @@
       const f = $("admin-form");
       f.uid.value = b.dataset.adminedit; f.uid.readOnly = true;
       f.email.value = a.email ?? "";
+      f.dname.value = a.displayName ?? "";
       const perms = a.permissions || {};
       f.p_tests.checked = !!perms.tests; f.p_offers.checked = !!perms.offers; f.p_info.checked = !!perms.info;
       f.p_faq.checked = !!perms.faq; f.p_articles.checked = !!perms.articles;
@@ -2923,7 +2940,7 @@
     if (uid === auth.currentUser.uid) { showMsg("admin-msg", false, "لا يمكن تعديل حساب المشرف الأساسي من هنا."); return; }
     try {
       await setDoc(doc(db, "Admin", uid), {
-        email: f.email.value.trim(), role: "editor",
+        email: f.email.value.trim(), displayName: f.dname.value.trim(), role: "editor",
         permissions: {
           tests: f.p_tests.checked, offers: f.p_offers.checked, info: f.p_info.checked,
           faq: f.p_faq.checked, articles: f.p_articles.checked, reviews: f.p_reviews.checked, messages: f.p_messages.checked, results: f.p_results.checked
