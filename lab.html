@@ -297,18 +297,18 @@
      Each panel: key, title (as printed), cat (tab), kind: table | simple | pairs.
      rows: [label, unit, reference]. Reference values are left empty unless known for the lab. */
   const CATS = [
-    { key: "routine", title: "الروتين", icon: "⭐" },
-    { key: "blood", title: "الدم والطفيليات", icon: "🩸" },
-    { key: "urine", title: "البول والبراز", icon: "🧪" },
-    { key: "chem", title: "الكيمياء الحيوية", icon: "🍬" },
-    { key: "thyroid", title: "الغدة الدرقية", icon: "🦋" },
-    { key: "horm", title: "الهرمونات والحمل", icon: "🌸" },
-    { key: "iron", title: "الحديد والفيتامينات", icon: "💊" },
-    { key: "sero", title: "المصل والالتهابات", icon: "🦠" },
-    { key: "coag", title: "التخثر", icon: "🩹" },
-    { key: "tumor", title: "الأورام والقلب", icon: "❤️" },
-    { key: "micro", title: "الزراعة والمسحات", icon: "🔬" },
-    { key: "other", title: "أخرى", icon: "📋" }
+    { key: "routine", title: "Routine", icon: "⭐" },
+    { key: "blood", title: "Blood & Parasites", icon: "🩸" },
+    { key: "urine", title: "Urine & Stool", icon: "🧪" },
+    { key: "chem", title: "Biochemistry", icon: "🍬" },
+    { key: "thyroid", title: "Thyroid", icon: "🦋" },
+    { key: "horm", title: "Hormones & Pregnancy", icon: "🌸" },
+    { key: "iron", title: "Iron & Vitamins", icon: "💊" },
+    { key: "sero", title: "Serology & Infection", icon: "🦠" },
+    { key: "coag", title: "Coagulation", icon: "🩹" },
+    { key: "tumor", title: "Tumor & Cardiac", icon: "❤️" },
+    { key: "micro", title: "Culture & Smears", icon: "🔬" },
+    { key: "other", title: "Other", icon: "📋" }
   ];
   const BUILTIN = [
     { key: "cbc", title: "Hematology Report (CBC)", cat: "routine", rows: [
@@ -339,8 +339,8 @@
         { label: "Consistency", type: "select", options: ["Formed", "Semi-formed", "Loose", "Watery", "Hard"], def: "" },
         { label: "Colour", type: "select", options: ["Brown", "Yellow", "Green", "Black", "Red", "Pale"], def: "" },
         { label: "Reaction", type: "select", options: ["Acidic", "Alkaline", "Neutral"], def: "" },
-        { label: "Mucus", type: "select", options: ["Nil", "Trace", "+", "++", "+++", "++++"], def: "Nil" },
-        { label: "Blood", type: "select", options: ["Nil", "Trace", "+", "++", "+++", "++++"], def: "Nil" },
+        { label: "Mucus", type: "select", options: ["+", "++", "+++", "++++"], def: "" },
+        { label: "Blood", type: "select", options: ["+", "++", "+++", "++++"], def: "" },
         { label: "Worms", type: "select", options: ["Not seen", "Seen"], def: "Not seen" } ] },
       { title: "Microscopic Examination", fields: [
         { label: "Pus cell (/HPF)", type: "text", suggest: ["0--2", "3--5", "6--10", "11--20", "Numerous"], def: "0--2" },
