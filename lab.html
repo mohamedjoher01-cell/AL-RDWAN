@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root { --navy:#1F3864; --navy-d:#142746; --navy-l:#2e5aa0; --gold:#C9A227; --gold-l:#f3d77a; --ink:#1d2433; --muted:#5b6474; }
   [hidden] { display:none !important; }
@@ -143,7 +145,7 @@
     .bar-r, .subbar { break-after:avoid; page-break-after:avoid; }
     * { animation:none !important; transition:none !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     body { background:#fff !important; }
-    body.printing > *:not(#print-area) { display:none !important; }
+
     #print-area { position:static !important; display:block !important; background:#fff !important; padding:0 !important; overflow:visible !important; }
     .paper { box-shadow:none; margin:0; width:auto; min-height:0; padding:0; }
     .pfoot { position:fixed; left:8mm; right:8mm; bottom:3mm; }
@@ -172,6 +174,10 @@
   .vlist input { direction:ltr; text-align:left; }
   .vlist select { direction:ltr; text-align:left; }
   .entry-table input { direction:ltr; text-align:left; }
+  .export-stage { position:absolute; left:-30000px; top:0; background:#fff; direction:ltr; text-align:left; font-family:"Times New Roman", Times, serif; color:#000; }
+  .export-part { width:100%; }
+  .export-foot { margin-top:4px; }
+  .page-img { display:block; width:min(900px, 96vw); margin:0 auto 24px; box-shadow:0 10px 30px rgba(0,0,0,.4); border-radius:6px; background:#fff; }
 </style>
 </head>
 <body>
@@ -287,7 +293,8 @@
 <!-- Report overlay (screen preview and print) -->
 <div id="print-area"></div>
 <div id="overlay-bar" hidden>
-  <button id="ov-print" class="btn gold" type="button">طباعة / حفظ PDF</button>
+  <button id="ov-download" class="btn gold" type="button">تحميل PDF</button>
+  <button id="ov-print" class="btn" type="button">طباعة</button>
   <button id="ov-close" class="btn light" type="button">إغلاق</button>
 </div>
 
@@ -561,10 +568,18 @@
     }).join("");
   }
 
-  /* The printed report: only entered values are printed; grouped fields are always shown, one per row */
-  function renderReport(snap) {
-    const p = snap.patient;
-    const sections = snap.sections.map(s => {
+  /* ================= Our own report and PDF engine =================
+     Each part of the report is drawn on its own, the parts are placed on A4 pages
+     (the letterhead and the patient data repeat on every page), and the pages are
+     used for the preview and for the PDF file. */
+  const MM = 150 / 25.4;                                   // pixels per millimetre at 150 dpi
+  const PAGE_W = Math.round(210 * MM), PAGE_H = Math.round(297 * MM);
+  const SIDE = Math.round(10 * MM), TOP = Math.round(8 * MM), BOTTOM = Math.round(8 * MM);
+  const CONTENT_W = PAGE_W - 2 * SIDE;
+  const GAP = 14;
+
+  /* One section of the result (returns "" when nothing was entered) */
+  function sectionHtml(s) {
       if (s.kind === "groups") {
         const blocks = s.groups.map(g => `<div class="subbar">${esc(g.title)}</div><table class="pairs single">` +
           g.items.map(a => `<tr><td>${esc(a.label)}: <b>${tx(a.res || "—")}</b></td></tr>`).join("") + `</table>`).join("");
@@ -588,43 +603,126 @@
         ? `<tr><td>${tx(r.label)}</td><td>${tx(r.res)}</td></tr>`
         : `<tr><td>${tx(r.label)}</td><td>${tx(r.res)}</td><td>${tx(r.ref)}</td><td>${tx(r.unit)}</td></tr>`).join("");
       return `<div class="sec"><div class="bar-r">${esc(s.title)}</div><table class="grid"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
-    }).join("");
+    return "";
+  }
 
-    return `<div class="paper">
-      <img class="watermark" src="${LOGO}" alt="">
-      <table class="report">
-        <thead><tr><td>
-          <div class="lh-band">
-            <table class="lh"><tr>
-              <td class="en"><b>Al- Ridwan Medical Analysis Lab</b><br><b>Dr. Asma Bashir Ahmed Ismail</b><br><small>B.Sc. Omdurman Islamic University<br>Neelain University Master of Laboratory Science</small></td>
-              <td class="logo"><span class="logo-disc"><img src="${LOGO}" alt="Radwan Lab"></span></td>
-              <td class="ar"><b>معمل الرضوان للتحاليل الطبية</b><br><b>د / أسماء بشير احمد اسماعيل</b><br>بكالوريوس علوم المختبرات – ام درمان الاسلامية<br>ماجستير علوم المختبرات – جامعة النيلين</td>
-            </tr></table>
-          </div>
-          <div class="hline"></div>
-          <table class="pinfo">
-            <tr><td><b>ID:</b> ${tx(p.id)}</td><td><b>Name:</b> ${tx(p.name)}</td><td><b>Age:</b> ${tx(p.age)}</td><td><b>Gender:</b> ${tx(p.gender)}</td></tr>
-            <tr><td colspan="2"><b>Date:</b> ${esc(fmtDate(p.date))}</td><td colspan="2"><b>Address:</b> ${tx(p.address)}</td></tr>
-            <tr><td colspan="4"><b>Referred By:</b> ${tx(p.referredBy)}</td></tr>
-          </table>
-        </td></tr></thead>
-        <tfoot><tr><td><div class="spacer"></div></td></tr></tfoot>
-        <tbody><tr><td>${sections || '<p>لا توجد نتائج مدخلة.</p>'}</td></tr></tbody>
-      </table>
-      <div class="pfoot">
-        <div class="sig"><span>Signature:</span><span class="sigline"></span></div>
-        <div class="tel-bar">Tel : 0124891460 – 0906686691</div>
+  function headerHtml(p) {
+    return `<div class="export-part">
+      <div class="lh-band">
+        <table class="lh"><tr>
+          <td class="en"><b>Al- Ridwan Medical Analysis Lab</b><br><b>Dr. Asma Bashir Ahmed Ismail</b><br><small>B.Sc. Omdurman Islamic University<br>Neelain University Master of Laboratory Science</small></td>
+          <td class="logo"><span class="logo-disc" data-logo style="display:inline-block;width:96px;height:96px;padding:0;border-radius:50%;"></span></td>
+          <td class="ar"><b>معمل الرضوان للتحاليل الطبية</b><br><b>د / أسماء بشير احمد اسماعيل</b><br>بكالوريوس علوم المختبرات – ام درمان الاسلامية<br>ماجستير علوم المختبرات – جامعة النيلين</td>
+        </tr></table>
       </div>
+      <div class="hline"></div>
+      <table class="pinfo">
+        <tr><td><b>ID:</b> ${tx(p.id)}</td><td><b>Name:</b> ${tx(p.name)}</td><td><b>Age:</b> ${tx(p.age)}</td><td><b>Gender:</b> ${tx(p.gender)}</td></tr>
+        <tr><td colspan="2"><b>Date:</b> ${esc(fmtDate(p.date))}</td><td colspan="2"><b>Address:</b> ${tx(p.address)}</td></tr>
+        <tr><td colspan="4"><b>Referred By:</b> ${tx(p.referredBy)}</td></tr>
+      </table>
+    </div>`;
+  }
+  function footerHtml() {
+    return `<div class="export-part export-foot">
+      <div class="sig"><span>Signature:</span><span class="sigline"></span></div>
+      <div class="tel-bar">Tel : 0124891460 – 0906686691</div>
     </div>`;
   }
 
-  /* ================= Printing, preview and archive ================= */
-  let currentSnap = null;
-  function openPreview(snap) {
-    currentSnap = snap;
-    $("print-area").innerHTML = renderReport(snap);
-    $("print-area").classList.add("show");
-    $("overlay-bar").hidden = false;
+  /* Draws one part at the content width and returns it as a canvas */
+  async function partCanvas(html) {
+    const stage = document.createElement("div");
+    stage.className = "export-stage";
+    stage.style.width = CONTENT_W + "px";
+    stage.innerHTML = html;
+    document.body.appendChild(stage);
+    try {
+      await Promise.all([...stage.querySelectorAll("img")].map(im => im.complete ? null : new Promise(r => { im.onload = im.onerror = r; })));
+      const base = stage.getBoundingClientRect();
+      const logos = [...stage.querySelectorAll("[data-logo]")].map(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      });
+      const canvas = await window.html2canvas(stage, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      return { canvas, logos };
+    } finally {
+      stage.remove();
+    }
+  }
+  const loadImage = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+
+  /* Places the parts on A4 pages and returns the pages as JPEG images */
+  async function buildPages(snap) {
+    const sections = snap.sections.map(s => sectionHtml(s)).filter(Boolean);
+    const headerP = await partCanvas(headerHtml(snap.patient));
+    const footerP = await partCanvas(footerHtml());
+    const headerC = headerP.canvas, footerC = footerP.canvas;
+    const secC = [];
+    for (const h of sections) secC.push((await partCanvas(`<div class="export-part">${h}</div>`)).canvas);
+    const logo = await loadImage(LOGO);
+    const headerH = headerC.height * CONTENT_W / headerC.width;
+    const footerH = footerC.height * CONTENT_W / footerC.width;
+    const contentTop = TOP + headerH + GAP;
+    const yLimit = () => PAGE_H - BOTTOM - footerH - GAP;
+    const pages = [];
+    let ctx = null, y = 0;
+    const newPage = () => {
+      const c = document.createElement("canvas");
+      c.width = PAGE_W; c.height = PAGE_H;
+      ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+      ctx.globalAlpha = 0.06;                                   // watermark
+      const wW = PAGE_W * 0.64, wH = logo.height * wW / logo.width;
+      ctx.drawImage(logo, PAGE_W * 0.18, PAGE_H * 0.28, wW, wH);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(headerC, SIDE, TOP, CONTENT_W, headerH);
+      headerP.logos.forEach(m => ctx.drawImage(logo, SIDE + m.x, TOP + m.y, m.w, m.h));
+      ctx.drawImage(footerC, SIDE, PAGE_H - BOTTOM - footerH, CONTENT_W, footerH);
+      y = contentTop;
+      pages.push(c);
+    };
+    newPage();
+    for (const sc of secC) {
+      const k = CONTENT_W / sc.width;
+      const h = sc.height * k;
+      if (y + h > yLimit() && h <= yLimit() - contentTop) newPage();   // keep a section together when it fits a page
+      let src = 0;
+      while (src < sc.height) {
+        const avail = yLimit() - y;
+        const take = Math.min(sc.height - src, avail / k);
+        if (take < 30) { newPage(); continue; }
+        ctx.drawImage(sc, 0, src, sc.width, take, SIDE, y, CONTENT_W, take * k);
+        y += take * k + GAP;
+        src += take;
+        if (src < sc.height) newPage();
+      }
+    }
+    return pages.map(c => c.toDataURL("image/jpeg", 0.92));
+  }
+
+  function buildPdf(pages) {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    pages.forEach((img, i) => { if (i) pdf.addPage(); pdf.addImage(img, "JPEG", 0, 0, 210, 297); });
+    return pdf;
+  }
+  const pdfName = snap => (`${snap.patient.id}-${snap.patient.name || "patient"}-${snap.patient.date || ""}.pdf`).replace(/[\\/:*?"<>|\s]+/g, "_");
+
+  /* ================= Preview, PDF and archive ================= */
+  let currentSnap = null, currentPages = null;
+  async function openPreview(snap) {
+    currentSnap = snap; currentPages = null;
+    toast("جارٍ تجهيز الصفحات…", "warn");
+    try {
+      currentPages = await buildPages(snap);
+      $("print-area").innerHTML = currentPages.map(src => `<img class="page-img" src="${src}" alt="">`).join("");
+      $("print-area").classList.add("show");
+      $("overlay-bar").hidden = false;
+    } catch (e) {
+      toast("تعذّر تجهيز الصفحات: " + explainError(e), "bad");
+    }
   }
   function closePreview() { $("print-area").classList.remove("show"); $("overlay-bar").hidden = true; }
   function saveArchive(snap, source) {
@@ -633,18 +731,26 @@
       tests: snap.tests || [], printedAt: Date.now(), source, snapshot: snap
     });
   }
-  function printSnapshot(snap, save) {
-    if (save) {
-      try { commit(saveArchive(snap, "print"), "تم حفظ النتيجة في الأرشيف"); }
-      catch (e) { toast("تعذّر حفظ السجل: " + explainError(e), "bad"); }
+  /* mode: "download" saves the file, "print" opens it in a new tab to print */
+  async function exportPdf(snap, mode, save) {
+    const win = mode === "print" ? window.open("", "_blank") : null;
+    try {
+      toast("جارٍ إنشاء ملف PDF…", "warn");
+      const pages = (currentPages && currentSnap === snap) ? currentPages : await buildPages(snap);
+      const pdf = buildPdf(pages);
+      if (save) {
+        try { commit(saveArchive(snap, "print"), "تم حفظ النتيجة في الأرشيف"); }
+        catch (e) { toast("تعذّر حفظ السجل: " + explainError(e), "bad"); }
+      }
+      if (mode === "download" || !win) { pdf.save(pdfName(snap)); return; }
+      win.location.href = URL.createObjectURL(pdf.output("blob"));
+    } catch (e) {
+      if (win) win.close();
+      toast("تعذّر إنشاء PDF: " + explainError(e), "bad");
     }
-    $("print-area").innerHTML = renderReport(snap);
-    document.body.classList.add("printing");
-    const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
-    window.addEventListener("afterprint", done);
-    window.print();
   }
-  $("ov-print").addEventListener("click", () => printSnapshot(currentSnap, true));
+  $("ov-download").addEventListener("click", () => exportPdf(currentSnap, "download", true));
+  $("ov-print").addEventListener("click", () => exportPdf(currentSnap, "print", true));
   $("ov-close").addEventListener("click", closePreview);
 
   /* ================= Login ================= */
@@ -983,7 +1089,7 @@
 
     const find = id => archiveCache.find(x => x.id === id)?.snapshot;
     document.querySelectorAll("[data-rview]").forEach(b => b.addEventListener("click", () => openPreview(find(b.dataset.rview))));
-    document.querySelectorAll("[data-rprint]").forEach(b => b.addEventListener("click", () => printSnapshot(find(b.dataset.rprint), false)));
+    document.querySelectorAll("[data-rprint]").forEach(b => b.addEventListener("click", () => exportPdf(find(b.dataset.rprint), "print", false)));
     document.querySelectorAll("[data-rdel]").forEach(b => b.addEventListener("click", async () => {
       if (!confirm("حذف هذه النتيجة من الأرشيف نهائياً؟")) return;
       archiveCache = archiveCache.filter(x => x.id !== b.dataset.rdel);
