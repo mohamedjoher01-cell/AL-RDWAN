@@ -103,13 +103,15 @@
   .spacer { height:34mm; }
   .ar-txt { font-family:"Cairo", Tahoma, Arial, sans-serif; font-weight:700; direction:rtl; unicode-bidi:isolate; }
   .lh-band { background: linear-gradient(120deg, #142746 0%, #1F3864 45%, #2e5aa0 100%); color:#fff; border-radius:22px; padding:10px 16px; border-top:3px solid var(--gold); border-bottom:3px solid var(--gold); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .lh { width:100%; border-collapse:collapse; }
+  .lh { width:100%; border-collapse:collapse; table-layout:fixed; }
   .lh td { vertical-align:middle; color:#fff; }
   .lh .en { text-align:left; font-size:12px; line-height:1.4; font-family:"Times New Roman", Times, serif; }
   .lh .en b { font-size:13px; }
   .lh .ar { text-align:right; direction:rtl; font-family:"Cairo", Tahoma, Arial, sans-serif; font-size:12px; line-height:1.6; }
   .lh .ar b { font-size:15px; font-weight:800; color:var(--gold-l); }
-  .lh .logo { text-align:center; width:128px; }
+  .lh .logo { text-align:center; width:24%; }
+  .lh .en { width:38%; }
+  .lh .ar { width:38%; }
   .logo-disc { display:inline-block; background:#fff; border-radius:50%; padding:4px; border:2px solid var(--gold); }
   .logo-disc img { width:96px; height:96px; border-radius:50%; display:block; }
   .hline { height:2px; background:var(--navy); margin:6px 0 0; border-radius:2px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -177,7 +179,19 @@
   .export-stage { position:absolute; left:-30000px; top:0; background:#fff; direction:ltr; text-align:left; font-family:"Times New Roman", Times, serif; color:#000; }
   .export-part { width:100%; }
   .export-foot { margin-top:4px; }
+  .ov-lbl { color:#fff; font-weight:700; font-size:14px; display:flex; gap:6px; align-items:center; }
+  .ov-lbl select { padding:6px 10px; border-radius:8px; border:0; font:inherit; font-weight:700; }
   .page-img { display:block; width:min(900px, 96vw); margin:0 auto 24px; box-shadow:0 10px 30px rgba(0,0,0,.4); border-radius:6px; background:#fff; }
+  /* narrow papers (A5, A6, B5): a compact letterhead with the same content */
+  .lh-band.compact { padding:6px 8px; border-radius:16px; }
+  .lh-band.compact .lh { table-layout:fixed; }
+  .lh-band.compact .en, .lh-band.compact .ar { font-size:9.5px; line-height:1.35; }
+  .lh-band.compact .en b { font-size:10.5px; }
+  .lh-band.compact .ar b { font-size:12px; }
+  .lh-band.compact .en { width:37%; }
+  .lh-band.compact .ar { width:37%; }
+  .lh-band.compact .logo { width:72px; }
+  .paper-pick { width:auto; min-width:140px; margin:0 6px 6px 0; padding:9px 12px; border-radius:10px; font-weight:700; }
 </style>
 </head>
 <body>
@@ -271,7 +285,13 @@
         <div id="w-entry"></div>
         <button id="w-save-results" class="btn gold" type="button">حفظ النتائج</button>
         <button id="w-archive" class="btn light" type="button">حفظ نسخة في الأرشيف</button>
+        <select id="w-paper" class="paper-pick" title="حجم الورق">
+      <option value="A3">A3</option><option value="A4">A4</option><option value="A5">A5</option><option value="A6">A6</option>
+      <option value="B5">B5</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
+    </select>
+        <select id="w-orient" class="paper-pick" title="اتجاه الورق"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select>
         <button id="w-preview" class="btn" type="button">معاينة وطباعة</button>
+        <div class="muted" style="margin-top:6px;">للطباعة الصحيحة: اختر حجم الورق نفسه في نافذة الطباعة، واختر الحجم الفعلي (100%)، وأوقف «ملاءمة الصفحة».</div>
         <div id="w-msg" class="msg"></div>
       </div>
     </div>
@@ -293,6 +313,13 @@
 <!-- Report overlay (screen preview and print) -->
 <div id="print-area"></div>
 <div id="overlay-bar" hidden>
+  <label class="ov-lbl">الورق
+    <select id="ov-paper">
+      <option value="A3">A3</option><option value="A4">A4</option><option value="A5">A5</option><option value="A6">A6</option>
+      <option value="B5">B5</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
+    </select></label>
+  <label class="ov-lbl">الاتجاه
+    <select id="ov-orient"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select></label>
   <button id="ov-download" class="btn gold" type="button">تحميل PDF</button>
   <button id="ov-print" class="btn" type="button">طباعة</button>
   <button id="ov-close" class="btn light" type="button">إغلاق</button>
@@ -569,14 +596,26 @@
   }
 
   /* ================= Our own report and PDF engine =================
-     Each part of the report is drawn on its own, the parts are placed on A4 pages
-     (the letterhead and the patient data repeat on every page), and the pages are
-     used for the preview and for the PDF file. */
-  const MM = 150 / 25.4;                                   // pixels per millimetre at 150 dpi
-  const PAGE_W = Math.round(210 * MM), PAGE_H = Math.round(297 * MM);
-  const SIDE = Math.round(10 * MM), TOP = Math.round(8 * MM), BOTTOM = Math.round(8 * MM);
-  const CONTENT_W = PAGE_W - 2 * SIDE;
-  const GAP = 14;
+     The report is drawn at its real size (millimetres, 96 css px per inch), so the
+     text keeps the same size on every paper. The parts are placed on pages of the chosen
+     paper, the header and the footer repeat on every page, and the pages are used for
+     the preview and for the PDF file. */
+  const PAPERS = {
+    A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148],
+    B5: [176, 250], Letter: [215.9, 279.4], Legal: [215.9, 355.6]
+  };
+  const MARGIN = { side: 8, top: 7, bottom: 7 };          // mm
+  const GAP_MM = 3;
+  const RASTER = 150 / 25.4;                               // page pixels per millimetre
+  const CSS_PER_MM = 96 / 25.4;                            // css pixels per millimetre (real size)
+  const settings = {
+    paper: localStorage.getItem("lab_paper") || "A4",
+    orient: localStorage.getItem("lab_orient") || "portrait"
+  };
+  function pageSizeMm() {
+    const [w, h] = PAPERS[settings.paper] || PAPERS.A4;
+    return settings.orient === "landscape" ? [h, w] : [w, h];
+  }
 
   /* One section of the result (returns "" when nothing was entered) */
   function sectionHtml(s) {
@@ -606,12 +645,12 @@
     return "";
   }
 
-  function headerHtml(p) {
+  function headerHtml(p, narrow) {
     return `<div class="export-part">
-      <div class="lh-band">
+      <div class="lh-band${narrow ? " compact" : ""}">
         <table class="lh"><tr>
           <td class="en"><b>Al- Ridwan Medical Analysis Lab</b><br><b>Dr. Asma Bashir Ahmed Ismail</b><br><small>B.Sc. Omdurman Islamic University<br>Neelain University Master of Laboratory Science</small></td>
-          <td class="logo"><span class="logo-disc" data-logo style="display:inline-block;width:96px;height:96px;padding:0;border-radius:50%;"></span></td>
+          <td class="logo"><span class="logo-disc" data-logo style="display:inline-block;width:${narrow ? 64 : 88}px;height:${narrow ? 64 : 88}px;padding:0;border-radius:50%;"></span></td>
           <td class="ar"><b>معمل الرضوان للتحاليل الطبية</b><br><b>د / أسماء بشير احمد اسماعيل</b><br>بكالوريوس علوم المختبرات – ام درمان الاسلامية<br>ماجستير علوم المختبرات – جامعة النيلين</td>
         </tr></table>
       </div>
@@ -630,11 +669,12 @@
     </div>`;
   }
 
-  /* Draws one part at the content width and returns it as a canvas */
-  async function partCanvas(html) {
+  /* Draws one part at the content width (in mm) and returns it as a canvas */
+  async function partCanvas(html, contentMm) {
     const stage = document.createElement("div");
     stage.className = "export-stage";
-    stage.style.width = CONTENT_W + "px";
+    const cssW = contentMm * CSS_PER_MM;
+    stage.style.width = cssW + "px";
     stage.innerHTML = html;
     document.body.appendChild(stage);
     try {
@@ -645,47 +685,56 @@
         return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
       });
       const canvas = await window.html2canvas(stage, { scale: 2, backgroundColor: "#ffffff", logging: false });
-      return { canvas, logos };
+      return { canvas, logos, cssW };
     } finally {
       stage.remove();
     }
   }
   const loadImage = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
 
-  /* Places the parts on A4 pages and returns the pages as JPEG images */
+  /* Places the parts on pages of the chosen paper and returns the pages as JPEG images */
   async function buildPages(snap) {
+    const [W, H] = pageSizeMm();
+    const contentMm = W - 2 * MARGIN.side;
     const sections = snap.sections.map(s => sectionHtml(s)).filter(Boolean);
-    const headerP = await partCanvas(headerHtml(snap.patient));
-    const footerP = await partCanvas(footerHtml());
-    const headerC = headerP.canvas, footerC = footerP.canvas;
-    const secC = [];
-    for (const h of sections) secC.push((await partCanvas(`<div class="export-part">${h}</div>`)).canvas);
+    const headerP = await partCanvas(headerHtml(snap.patient, contentMm < 175), contentMm);
+    const footerP = await partCanvas(footerHtml(), contentMm);
+    const secP = [];
+    for (const h of sections) secP.push(await partCanvas(`<div class="export-part">${h}</div>`, contentMm));
     const logo = await loadImage(LOGO);
-    const headerH = headerC.height * CONTENT_W / headerC.width;
-    const footerH = footerC.height * CONTENT_W / footerC.width;
-    const contentTop = TOP + headerH + GAP;
-    const yLimit = () => PAGE_H - BOTTOM - footerH - GAP;
+
+    const px = mm => mm * RASTER;
+    const PW = Math.round(px(W)), PH = Math.round(px(H));
+    const SIDE = px(MARGIN.side), TOP = px(MARGIN.top), BOTTOM = px(MARGIN.bottom);
+    const CW = px(contentMm), GAP = px(GAP_MM);
+    const hScale = CW / headerP.canvas.width, fScale = CW / footerP.canvas.width;
+    const headerHpx = headerP.canvas.height * hScale;
+    const footerHpx = footerP.canvas.height * fScale;
+    const contentTop = TOP + headerHpx + GAP;
+    const yLimit = () => PH - BOTTOM - footerHpx - GAP;
     const pages = [];
     let ctx = null, y = 0;
     const newPage = () => {
       const c = document.createElement("canvas");
-      c.width = PAGE_W; c.height = PAGE_H;
+      c.width = PW; c.height = PH;
       ctx = c.getContext("2d");
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, PAGE_W, PAGE_H);
-      ctx.globalAlpha = 0.06;                                   // watermark
-      const wW = PAGE_W * 0.64, wH = logo.height * wW / logo.width;
-      ctx.drawImage(logo, PAGE_W * 0.18, PAGE_H * 0.28, wW, wH);
+      ctx.fillRect(0, 0, PW, PH);
+      ctx.globalAlpha = 0.06;                                 // watermark
+      const wW = PW * 0.64, wH = logo.height * wW / logo.width;
+      ctx.drawImage(logo, PW * 0.18, PH * 0.28, wW, wH);
       ctx.globalAlpha = 1;
-      ctx.drawImage(headerC, SIDE, TOP, CONTENT_W, headerH);
-      headerP.logos.forEach(m => ctx.drawImage(logo, SIDE + m.x, TOP + m.y, m.w, m.h));
-      ctx.drawImage(footerC, SIDE, PAGE_H - BOTTOM - footerH, CONTENT_W, footerH);
+      ctx.drawImage(headerP.canvas, SIDE, TOP, CW, headerHpx);
+      const cssToPage = CW / headerP.cssW;
+      headerP.logos.forEach(m => ctx.drawImage(logo, SIDE + m.x * cssToPage, TOP + m.y * cssToPage, m.w * cssToPage, m.h * cssToPage));
+      ctx.drawImage(footerP.canvas, SIDE, PH - BOTTOM - footerHpx, CW, footerHpx);
       y = contentTop;
       pages.push(c);
     };
     newPage();
-    for (const sc of secC) {
-      const k = CONTENT_W / sc.width;
+    for (const sp of secP) {
+      const sc = sp.canvas;
+      const k = CW / sc.width;
       const h = sc.height * k;
       if (y + h > yLimit() && h <= yLimit() - contentTop) newPage();   // keep a section together when it fits a page
       let src = 0;
@@ -693,7 +742,7 @@
         const avail = yLimit() - y;
         const take = Math.min(sc.height - src, avail / k);
         if (take < 30) { newPage(); continue; }
-        ctx.drawImage(sc, 0, src, sc.width, take, SIDE, y, CONTENT_W, take * k);
+        ctx.drawImage(sc, 0, src, sc.width, take, SIDE, y, CW, take * k);
         y += take * k + GAP;
         src += take;
         if (src < sc.height) newPage();
@@ -704,19 +753,23 @@
 
   function buildPdf(pages) {
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
-    pages.forEach((img, i) => { if (i) pdf.addPage(); pdf.addImage(img, "JPEG", 0, 0, 210, 297); });
+    const [W, H] = pageSizeMm();
+    const o = W > H ? "landscape" : "portrait";
+    const pdf = new jsPDF({ unit: "mm", format: [W, H], orientation: o, compress: true });
+    pages.forEach((img, i) => { if (i) pdf.addPage([W, H], o); pdf.addImage(img, "JPEG", 0, 0, W, H); });
     return pdf;
   }
   const pdfName = snap => (`${snap.patient.id}-${snap.patient.name || "patient"}-${snap.patient.date || ""}.pdf`).replace(/[\\/:*?"<>|\s]+/g, "_");
 
   /* ================= Preview, PDF and archive ================= */
-  let currentSnap = null, currentPages = null;
+  let currentSnap = null, currentPages = null, currentKey = "";
+  const pagesKey = snap => JSON.stringify([settings.paper, settings.orient, snap.patient.id, snap.patient.date, snap.createdAt]);
   async function openPreview(snap) {
     currentSnap = snap; currentPages = null;
     toast("جارٍ تجهيز الصفحات…", "warn");
     try {
       currentPages = await buildPages(snap);
+      currentKey = pagesKey(snap);
       $("print-area").innerHTML = currentPages.map(src => `<img class="page-img" src="${src}" alt="">`).join("");
       $("print-area").classList.add("show");
       $("overlay-bar").hidden = false;
@@ -731,12 +784,12 @@
       tests: snap.tests || [], printedAt: Date.now(), source, snapshot: snap
     });
   }
-  /* mode: "download" saves the file, "print" opens it in a new tab to print */
+  /* mode: "download" saves the file, "print" opens it in a new tab (print it there at actual size) */
   async function exportPdf(snap, mode, save) {
     const win = mode === "print" ? window.open("", "_blank") : null;
     try {
       toast("جارٍ إنشاء ملف PDF…", "warn");
-      const pages = (currentPages && currentSnap === snap) ? currentPages : await buildPages(snap);
+      const pages = (currentPages && currentSnap === snap && currentKey === pagesKey(snap)) ? currentPages : await buildPages(snap);
       const pdf = buildPdf(pages);
       if (save) {
         try { commit(saveArchive(snap, "print"), "تم حفظ النتيجة في الأرشيف"); }
@@ -749,6 +802,26 @@
       toast("تعذّر إنشاء PDF: " + explainError(e), "bad");
     }
   }
+
+  /* Paper size and orientation: chosen once per device, changes the preview at once */
+  $("ov-paper").value = settings.paper;
+  $("ov-orient").value = settings.orient;
+  $("ov-paper").addEventListener("change", () => {
+    settings.paper = $("ov-paper").value; localStorage.setItem("lab_paper", settings.paper);
+    if (currentSnap) openPreview(currentSnap);
+  });
+  $("ov-orient").addEventListener("change", () => {
+    settings.orient = $("ov-orient").value; localStorage.setItem("lab_orient", settings.orient);
+    if (currentSnap) openPreview(currentSnap);
+  });
+
+  /* the same paper choice from the work page, kept in step with the preview bar */
+  $("w-paper").value = settings.paper;
+  $("w-orient").value = settings.orient;
+  $("w-paper").addEventListener("change", () => { $("ov-paper").value = $("w-paper").value; $("ov-paper").dispatchEvent(new Event("change")); });
+  $("w-orient").addEventListener("change", () => { $("ov-orient").value = $("w-orient").value; $("ov-orient").dispatchEvent(new Event("change")); });
+  $("ov-paper").addEventListener("change", () => { $("w-paper").value = $("ov-paper").value; });
+  $("ov-orient").addEventListener("change", () => { $("w-orient").value = $("ov-orient").value; });
   $("ov-download").addEventListener("click", () => exportPdf(currentSnap, "download", true));
   $("ov-print").addEventListener("click", () => exportPdf(currentSnap, "print", true));
   $("ov-close").addEventListener("click", closePreview);
