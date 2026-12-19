@@ -380,6 +380,7 @@
     { key: "micro", title: "Culture & Smears", icon: "🔬" },
     { key: "other", title: "Other", icon: "📋" }
   ];
+  const MAL_NEG = "No malaria parasite seen ve-", MAL_POS = "Malaria parasite seen ve+";
   const BUILTIN = [
     { key: "cbc", title: "Hematology Report (CBC)", cat: "routine", rows: [
       ["WBC","x10³/µL","4.0 – 11.0"],["RBC","x10⁶/µL","4.0 – 5.5"],["HGB","g/dL","11.0 – 17.0"],["HCT","%","37 – 54"],
@@ -387,7 +388,12 @@
       ["Lymphocytes","%","20 – 45"],["Neutrophils","%","45 – 75"],["Monocytes","%","2 – 10"],["Eosinophils","%","1 – 6"],
       ["Basophils","%","0 – 1"],["RDW-CV","%",""],["MPV","fL",""] ] },
     { key: "esr", title: "ESR", cat: "routine", rows: [["ESR","mm/hr",""]] },
-    { key: "malaria", title: "General Examination", cat: "routine", kind: "simple", rows: [["BFFM","",""],["SPP","",""],["Stage","",""],["Density","",""]] },
+    { key: "malaria", title: "General Examination", cat: "routine", kind: "groups", groups: [
+      { title: "Malaria", fields: [
+        { label: "BFFM", type: "select", options: [MAL_NEG, MAL_POS], def: MAL_NEG },
+        { label: "SPP", type: "select", options: ["P. falciparum", "P. vivax", "P. ovale", "P. malariae", "P. knowlesi"], def: "", whenPositive: true },
+        { label: "Stage", type: "select", options: ["Ring forms", "Trophozoites", "Schizonts", "Gametocytes"], def: "", whenPositive: true },
+        { label: "Density", type: "select", options: ["+", "++", "+++", "++++"], def: "", whenPositive: true } ] } ] },
     { key: "urine", title: "Urine General", cat: "routine", kind: "groups", groups: [
       { title: "Macroscopic Examination", fields: [
         { label: "Colour", type: "select", options: ["Pale yellow", "Yellow", "Dark yellow", "Amber", "Red", "Brown", "Colourless"], def: "" },
@@ -413,11 +419,11 @@
         { label: "Blood", type: "select", options: ["+", "++", "+++", "++++"], def: "" },
         { label: "Worms", type: "select", options: ["Not seen", "Seen"], def: "Not seen" } ] },
       { title: "Microscopic Examination", fields: [
-        { label: "Pus cell (/HPF)", type: "select", options: ["0--2", "3--5", "6--10", "11--20", "Numerous"], def: "0--2" },
-        { label: "RBCs (/HPF)", type: "select", options: ["0--2", "3--5", "6--10", "11--20", "Numerous"], def: "0--2" },
-        { label: "Ova", type: "text", def: "Not seen" },
-        { label: "Cyst", type: "text", def: "Not seen" },
-        { label: "Trophozoite", type: "text", def: "Not seen" },
+        { label: "Pus cell (/HPF)", type: "text", def: "0--2" },
+        { label: "RBCs (/HPF)", type: "text", def: "0--2" },
+        { label: "Ova", type: "pair", types: ["Ascaris lumbricoides", "Hookworm", "Trichuris trichiura", "Hymenolepis nana", "Taenia", "Schistosoma mansoni", "Enterobius vermicularis"], grades: ["+", "++", "+++", "++++"], def: "Not seen" },
+        { label: "Cyst", type: "pair", types: ["Entamoeba histolytica", "Entamoeba coli", "Giardia lamblia", "Iodamoeba butschlii", "Endolimax nana", "Chilomastix mesnili"], grades: ["+", "++", "+++", "++++"], def: "Not seen" },
+        { label: "Trophozoite", type: "pair", types: ["Entamoeba histolytica", "Entamoeba coli", "Giardia lamblia", "Balantidium coli", "Trichomonas hominis", "Blastocystis hominis"], grades: ["+", "++", "+++", "++++"], def: "Not seen" },
         { label: "Undigested food", type: "select", options: ["few", "+", "++", "+++", "++++"], def: "" },
         { label: "Other", type: "text", def: "No other" } ] } ] },
     { key: "culture_urine", title: "Urine Culture", cat: "micro", rows: [["Growth","",""],["Organism","",""],["Colony count","CFU/mL",""],["Sensitivity","",""]] },
@@ -455,7 +461,7 @@
     return LIBRARY.filter(p => keys.includes(p.key)).map(p => {
       if (panelKind(p) === "groups") return { sec: p.key, title: p.title, kind: "groups",
         groups: p.groups.map(g => ({ title: g.title, fields: g.fields.map(f => ({ label: f.label, slug: slug(f.label), type: f.type || "text",
-          options: f.options || [], suggest: f.suggest || [], types: f.types || [], grades: f.grades || [], qty: f.qty || ["Few", "Moderate", "Many"], def: f.def ?? "", required: !!f.required })) })) };
+          options: f.options || [], suggest: f.suggest || [], types: f.types || [], grades: f.grades || [], whenPositive: !!f.whenPositive, qty: f.qty || ["Few", "Moderate", "Many"], def: f.def ?? "", required: !!f.required })) })) };
       if (panelKind(p) === "pairs") return { sec: p.key, title: p.title, kind: "pairs", items: p.items.map(l => ({ label: l, slug: slug(l) })) };
       return { sec: p.key, title: p.title, kind: "table", simple: panelKind(p) === "simple",
         cols: panelKind(p) === "simple" ? ["Test", "Result"] : ["Test", "Result", "Ref. Values", "Units"],
@@ -491,7 +497,7 @@
         address: patient.address || "", referredBy: patient.referredBy || "", date: patient.date || "" },
       sections: skeleton.map(s => {
         if (s.kind === "groups") return { title: s.title, kind: "groups", groups: s.groups.map(g => ({ title: g.title,
-          items: g.fields.map(f => ({ label: f.label, res: f.type === "seen" ? seenText(results, s.sec, f) : f.type === "pair" ? pairText(results, s.sec, f) : valueOf(results, s.sec, f.slug, "res", f.def) })) })) };
+          items: g.fields.filter(f => !f.whenPositive || valueOf(results, s.sec, "BFFM", "res", MAL_NEG) === MAL_POS).map(f => ({ label: f.label, res: f.type === "seen" ? seenText(results, s.sec, f) : f.type === "pair" ? pairText(results, s.sec, f) : valueOf(results, s.sec, f.slug, "res", f.def) })) })) };
         if (s.kind === "pairs") return { title: s.title, kind: "pairs", items: s.items.map(i => ({ label: i.label, res: valueOf(results, s.sec, i.slug, "res") })) };
         return { title: s.title, kind: "table", simple: s.simple, cols: s.cols,
           rows: s.rows.map(r => ({ label: r.label, res: valueOf(results, s.sec, r.slug, "res"),
@@ -516,6 +522,7 @@
     return skeleton.map((s, i) => {
       let body;
       if (s.kind === "groups") {
+        const pos = valueOf(results, s.sec, "BFFM", "res", MAL_NEG) === MAL_POS;
         body = s.groups.map(g => `<div class="subhead">${esc(g.title)}</div><div class="vlist">` + g.fields.map(f => {
           const name = `${s.sec}__${f.slug}__res`;
           const v = valueOf(results, s.sec, f.slug, "res", f.def);
@@ -533,7 +540,7 @@
           if (f.type === "select") {
             const opts = [...f.options];
             if (v && !opts.includes(v)) opts.unshift(v);
-            return `<label>${esc(f.label)}${req}<select data-k="${name}"><option value="">— اختر —</option>` +
+            return `<label${f.whenPositive ? ` data-pos="1"${pos ? "" : " hidden"}` : ""}>${esc(f.label)}${req}<select data-k="${name}"><option value="">— اختر —</option>` +
               opts.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("") + `</select></label>`;
           }
           return `<label>${esc(f.label)}${req}<input data-k="${name}" value="${esc(v)}" data-def="${esc(f.def)}"></label>`;
@@ -868,6 +875,13 @@
   $("w-entry").addEventListener("focusout", e => {
     const el = e.target;
     if (el.tagName === "INPUT" && el.hasAttribute("data-def") && el.value.trim() === "") el.value = el.dataset.prev || el.dataset.def;
+  });
+
+  /* Malaria: species, stage and density appear only when the parasite is seen */
+  $("w-entry").addEventListener("change", e => {
+    if (e.target.dataset.k !== "malaria__BFFM__res") return;
+    const pos = e.target.value === MAL_POS;
+    document.querySelectorAll("#w-entry [data-pos]").forEach(l => { l.hidden = !pos; });
   });
 
   $("w-entry").addEventListener("change", e => {
