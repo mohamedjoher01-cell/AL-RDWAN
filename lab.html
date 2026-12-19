@@ -169,6 +169,8 @@
   .vlist > label select, .vlist > label input { width:240px; margin:0; padding:7px 9px; font-weight:400; }
   .pairs.single td { width:100%; }
   .entry-table, .entry-table th, .entry-table td { direction:ltr; text-align:left; }
+  .vlist input { direction:ltr; text-align:left; }
+  .vlist select { direction:ltr; text-align:left; }
   .entry-table input { direction:ltr; text-align:left; }
 </style>
 </head>
@@ -395,12 +397,12 @@
         { label: "Acetone", type: "select", options: ["Nil", "Trace", "+", "++", "+++", "++++"], def: "Nil" },
         { label: "Bile pigment", type: "select", options: ["Nil", "Trace", "+", "++", "+++", "++++"], def: "Nil" } ] },
       { title: "Microscopic Examination", fields: [
-        { label: "Pus cells (/HPF)", type: "select", options: ["0--2", "3--5", "6--10", "11--20", "Numerous"], def: "0--2" },
-        { label: "RBCs (/HPF)", type: "select", options: ["0--2", "3--5", "6--10", "11--20", "Numerous"], def: "0--2" },
+        { label: "Pus cells (/HPF)", type: "text", def: "0--2" },
+        { label: "RBCs (/HPF)", type: "text", def: "0--2" },
         { label: "Epith cells", type: "select", options: ["few", "+", "++", "+++", "++++"], def: "", required: true },
-        { label: "Crystals", type: "text", def: "Not seen" },
-        { label: "Cast", type: "text", def: "Not seen" },
-        { label: "Ova", type: "text", def: "Not seen" },
+        { label: "Crystals", type: "pair", types: ["Calcium oxalate", "Calcium phosphate", "Triple phosphate", "Amorphous urates", "Uric acid", "Ammonium biurate", "Calcium carbonate", "Cystine", "Leucine", "Tyrosine", "Sulfonamide"], grades: ["+", "++", "+++", "++++"], def: "Not seen" },
+        { label: "Cast", type: "pair", types: ["Hyaline", "Granular", "Waxy", "RBC cast", "WBC cast", "Epithelial cast"], grades: ["+", "++", "+++", "++++"], def: "Not seen" },
+        { label: "Ova", type: "pair", types: ["Schistosoma haematobium"], grades: ["+", "++", "+++", "++++"], def: "Not seen" },
         { label: "Other", type: "text", def: "No other" } ] } ] },
     { key: "stool", title: "Stool General", cat: "routine", kind: "groups", groups: [
       { title: "Macroscopic Examination", fields: [
@@ -453,7 +455,7 @@
     return LIBRARY.filter(p => keys.includes(p.key)).map(p => {
       if (panelKind(p) === "groups") return { sec: p.key, title: p.title, kind: "groups",
         groups: p.groups.map(g => ({ title: g.title, fields: g.fields.map(f => ({ label: f.label, slug: slug(f.label), type: f.type || "text",
-          options: f.options || [], suggest: f.suggest || [], qty: f.qty || ["Few", "Moderate", "Many"], def: f.def ?? "", required: !!f.required })) })) };
+          options: f.options || [], suggest: f.suggest || [], types: f.types || [], grades: f.grades || [], qty: f.qty || ["Few", "Moderate", "Many"], def: f.def ?? "", required: !!f.required })) })) };
       if (panelKind(p) === "pairs") return { sec: p.key, title: p.title, kind: "pairs", items: p.items.map(l => ({ label: l, slug: slug(l) })) };
       return { sec: p.key, title: p.title, kind: "table", simple: panelKind(p) === "simple",
         cols: panelKind(p) === "simple" ? ["Test", "Result"] : ["Test", "Result", "Ref. Values", "Units"],
@@ -474,6 +476,14 @@
     return "Seen" + (tv ? ` – ${tv}` : "") + (qv ? ` (${qv})` : "");
   }
 
+  /* A type-and-grade field reads "Not seen", or "Type (grade)" */
+  function pairText(results, sec, f) {
+    const tv = valueOf(results, sec, f.slug, "res", f.def);
+    if (!tv || tv === "Not seen") return tv || "Not seen";
+    const gv = valueOf(results, sec, f.slug, "grade", "");
+    return gv ? `${tv} (${gv})` : tv;
+  }
+
   /* The record: patient data and every value, kept with each print or archived copy */
   function buildSnapshot(patient, skeleton, results) {
     return {
@@ -481,7 +491,7 @@
         address: patient.address || "", referredBy: patient.referredBy || "", date: patient.date || "" },
       sections: skeleton.map(s => {
         if (s.kind === "groups") return { title: s.title, kind: "groups", groups: s.groups.map(g => ({ title: g.title,
-          items: g.fields.map(f => ({ label: f.label, res: f.type === "seen" ? seenText(results, s.sec, f) : valueOf(results, s.sec, f.slug, "res", f.def) })) })) };
+          items: g.fields.map(f => ({ label: f.label, res: f.type === "seen" ? seenText(results, s.sec, f) : f.type === "pair" ? pairText(results, s.sec, f) : valueOf(results, s.sec, f.slug, "res", f.def) })) })) };
         if (s.kind === "pairs") return { title: s.title, kind: "pairs", items: s.items.map(i => ({ label: i.label, res: valueOf(results, s.sec, i.slug, "res") })) };
         return { title: s.title, kind: "table", simple: s.simple, cols: s.cols,
           rows: s.rows.map(r => ({ label: r.label, res: valueOf(results, s.sec, r.slug, "res"),
@@ -510,13 +520,23 @@
           const name = `${s.sec}__${f.slug}__res`;
           const v = valueOf(results, s.sec, f.slug, "res", f.def);
           const req = f.required ? ' <span class="req">*</span>' : "";
+          if (f.type === "pair") {
+            const tv = valueOf(results, s.sec, f.slug, "res", f.def);
+            const gv = valueOf(results, s.sec, f.slug, "grade", "");
+            const types = [...f.types];
+            if (tv && tv !== "Not seen" && !types.includes(tv)) types.unshift(tv);
+            return `<label>${esc(f.label)} (type)${req}<select data-k="${name}">` +
+              ["Not seen", ...types].map(o => `<option ${o === tv ? "selected" : ""}>${esc(o)}</option>`).join("") + `</select></label>` +
+              `<label>${esc(f.label)} (grade)<select data-k="${s.sec}__${f.slug}__grade"><option value="">— اختر —</option>` +
+              f.grades.map(o => `<option ${o === gv ? "selected" : ""}>${esc(o)}</option>`).join("") + `</select></label>`;
+          }
           if (f.type === "select") {
             const opts = [...f.options];
             if (v && !opts.includes(v)) opts.unshift(v);
             return `<label>${esc(f.label)}${req}<select data-k="${name}"><option value="">— اختر —</option>` +
               opts.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("") + `</select></label>`;
           }
-          return `<label>${esc(f.label)}${req}<input data-k="${name}" value="${esc(v)}"></label>`;
+          return `<label>${esc(f.label)}${req}<input data-k="${name}" value="${esc(v)}" data-def="${esc(f.def)}"></label>`;
         }).join("") + `</div>`).join("");
       } else if (s.kind === "pairs") {
         body = `<div class="pair-grid">` + s.items.map(it => `<label>${esc(it.label)}<input data-k="${s.sec}__${it.slug}__res" value="${esc(valueOf(results, s.sec, it.slug, "res"))}"></label>`).join("") + `</div>`;
@@ -840,6 +860,16 @@
   }
 
   /* Show type and quantity only when "Seen" is chosen */
+  /* A text field: the shown value clears when clicked, and comes back if left empty */
+  $("w-entry").addEventListener("focusin", e => {
+    const el = e.target;
+    if (el.tagName === "INPUT" && el.hasAttribute("data-def")) { el.dataset.prev = el.value; el.value = ""; }
+  });
+  $("w-entry").addEventListener("focusout", e => {
+    const el = e.target;
+    if (el.tagName === "INPUT" && el.hasAttribute("data-def") && el.value.trim() === "") el.value = el.dataset.prev || el.dataset.def;
+  });
+
   $("w-entry").addEventListener("change", e => {
     if (!e.target.dataset.seen) return;
     e.target.closest(".seen-field").querySelector(".seen-extra").hidden = e.target.value !== "Seen";
