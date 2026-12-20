@@ -118,19 +118,19 @@
   .pinfo { width:100%; border-collapse:collapse; font-size:12.5px; margin:0 0 6px; border:1.5px solid var(--navy); border-radius:20px; overflow:hidden; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .pinfo tr { border-bottom:1px solid var(--navy); }
   .pinfo tr:last-child { border-bottom:0; }
-  .pinfo td { padding:5px 9px; background:linear-gradient(90deg,#f7f5ef,#ffffff,#f7f5ef); }
+  .pinfo td { padding:5px 9px; background:linear-gradient(90deg,rgba(247,245,239,.6),rgba(255,255,255,.4),rgba(247,245,239,.6)); }
   .pinfo b { color:var(--navy); }
-  .subbar { background:#faf7ef; font-weight:700; padding:4px 8px; border-bottom:1px solid #b5b5b5; font-size:12.5px; color:#1F3864; letter-spacing:.3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .subbar { background:rgba(250,247,239,.7); font-weight:700; padding:4px 8px; border-bottom:1px solid #b5b5b5; font-size:12.5px; color:#1F3864; letter-spacing:.3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .subhead { font-weight:800; color:var(--navy); margin:10px 0 4px; font-size:14px; }
   .req { color:#b3261e; font-weight:800; }
   .seen-field { grid-column:1/-1; }
   .seen-extra { margin:6px 0 10px; padding:8px 10px; border-radius:10px; background:#f7f9fd; border:1px dashed #c9d3e6; }
   .sec { break-inside:avoid; page-break-inside:avoid; border:1px solid #cfc6aa; border-radius:20px; overflow:hidden; margin-top:14px; }
-  .bar-r { background:linear-gradient(90deg,#efe9d8,#fbf8f1,#efe9d8); text-align:center; font-weight:bold; padding:5px; font-size:13.5px; border-inline-start:4px solid var(--gold); letter-spacing:.3px; border-radius:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .bar-r { background:linear-gradient(90deg,rgba(239,233,216,.8),rgba(251,248,241,.7),rgba(239,233,216,.8)); text-align:center; font-weight:bold; padding:5px; font-size:13.5px; border-inline-start:4px solid var(--gold); letter-spacing:.3px; border-radius:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .grid { width:100%; border-collapse:collapse; font-size:12.5px; }
   .grid th, .grid td { border-bottom:1px solid #b5b5b5; padding:4px 7px; text-align:left; }
   .grid tr:last-child td { border-bottom:0; }
-  .grid th { font-weight:bold; background:#faf7ef; }
+  .grid th { font-weight:bold; background:rgba(250,247,239,.6); }
   .pairs { width:100%; border-collapse:collapse; font-size:12.5px; }
   .pairs td { border-bottom:1px solid #b5b5b5; padding:6px 7px; width:50%; }
   .pairs tr:last-child td { border-bottom:0; }
@@ -176,7 +176,7 @@
   .vlist input { direction:ltr; text-align:left; }
   .vlist select { direction:ltr; text-align:left; }
   .entry-table input { direction:ltr; text-align:left; }
-  .export-stage { position:absolute; left:-30000px; top:0; background:#fff; direction:ltr; text-align:left; font-family:"Times New Roman", Times, serif; color:#000; }
+  .export-stage { position:absolute; left:-30000px; top:0; background:transparent; direction:ltr; text-align:left; font-family:"Times New Roman", Times, serif; color:#000; }
   .export-part { width:100%; }
   .export-foot { margin-top:4px; }
   .ov-lbl { color:#fff; font-weight:700; font-size:14px; display:flex; gap:6px; align-items:center; }
@@ -193,6 +193,13 @@
   .lh-band.compact .logo { width:72px; }
   .paper-pick { width:auto; min-width:140px; margin:0 6px 6px 0; padding:9px 12px; border-radius:10px; font-weight:700; }
   #overlay-bar .ov-num { width:110px; padding:8px 10px; border-radius:10px; border:0; margin:0; font:inherit; }
+  #rx-area { position:fixed; inset:0; background:linear-gradient(160deg,#3d4656,#5d6880); z-index:900; overflow:auto; padding:24px 10px 96px; }
+  #rx-area img { display:block; width:min(900px,96vw); margin:0 auto 24px; box-shadow:0 10px 30px rgba(0,0,0,.4); border-radius:6px; background:#fff; }
+  #rx-bar { position:fixed; bottom:0; left:0; right:0; background:linear-gradient(120deg,#142746,#1F3864,#2e5aa0); padding:12px; display:flex; gap:10px; justify-content:center; z-index:950; }
+  #rx-bar .btn.light { background:#fff; }
+  .rx-med { display:grid; grid-template-columns: 1.6fr 1.2fr 1.3fr 0.7fr auto; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #e6e9f0; }
+  .rx-med input, .rx-med select { margin:0; }
+  @media (max-width: 760px) { .rx-med { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
@@ -221,6 +228,7 @@
     <button type="button" data-tab="patients" class="active">1. المرضى</button>
     <button type="button" data-tab="work">2. الفحوصات والنتائج</button>
     <button type="button" data-tab="archive">3. الأرشيف والنتائج المحفوظة</button>
+    <button type="button" data-tab="rx">4. الروشتات</button>
   </nav>
 
   <!-- 1. Patients -->
@@ -298,6 +306,50 @@
     </div>
   </section>
 
+  <!-- 4. Prescriptions -->
+  <section id="tab-rx" class="panel" hidden>
+    <div id="rx-empty" class="card muted">اختر مريضاً من تبويب "المرضى" أولاً، ثم افتح هذا التبويب.</div>
+    <div id="rx-body" hidden>
+      <div class="card">
+        <h2>بيانات الطبيب</h2>
+        <div class="grid2">
+          <div><label class="muted">اسم الطبيب</label><input id="rx-dname" placeholder="Dr/ ..."></div>
+          <div><label class="muted">التخصص</label><input id="rx-spec" placeholder="Internal Medicine"></div>
+          <div><label class="muted">المؤهل</label><input id="rx-qual" placeholder="MBBS, MD ..."></div>
+          <div><label class="muted">الهاتف</label><input id="rx-phone"></div>
+          <div style="grid-column:1/-1"><label class="muted">العيادة والعنوان وساعات العمل</label><input id="rx-clinic"></div>
+        </div>
+        <button id="rx-save-doctor" class="btn light" type="button">حفظ بيانات الطبيب على هذا الجهاز</button>
+        <div id="rx-doc-msg" class="msg"></div>
+      </div>
+      <div class="card">
+        <h2>بيانات الروشتة</h2>
+        <div id="rx-patient" class="muted"></div>
+        <div class="grid2">
+          <div><label class="muted">تاريخ الروشتة</label><input id="rx-date" type="date"></div>
+          <div><label class="muted">الوزن (كغ)</label><input id="rx-weight"></div>
+          <div style="grid-column:1/-1"><label class="muted">التشخيص</label><input id="rx-dx"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>الأدوية <span class="muted">(حتى 6 أدوية في الروشتة)</span></h2>
+        <div id="rx-meds"></div>
+        <button id="rx-add" class="btn light" type="button">+ إضافة دواء</button>
+        <datalist id="rx-drugs"></datalist>
+      </div>
+      <div class="card">
+        <h2>تعليمات للمريض</h2>
+        <textarea id="rx-notes" placeholder="مثال: تناول الدواء بعد الأكل، وأكثر من السوائل"></textarea>
+        <div class="grid2">
+          <div><label class="muted">نوع الطباعة</label>
+            <select id="rx-mode"><option value="pair">ورقة A5 بروشتتين (تُقص إلى نصفين)</option><option value="single">روشتة A6 واحدة</option></select></div>
+        </div>
+        <button id="rx-preview" class="btn gold" type="button">معاينة وطباعة الروشتة</button>
+        <div id="rx-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- 3. Archive -->
   <section id="tab-archive" class="panel" hidden>
     <div class="card">
@@ -311,6 +363,15 @@
 </main>
 
 <div id="toast" class="toast"></div>
+<!-- Prescription overlay -->
+<div id="rx-area" hidden>
+  <div id="rx-pages"></div>
+  <div id="rx-bar">
+    <button id="rx-download" class="btn gold" type="button">تحميل PDF</button>
+    <button id="rx-print" class="btn" type="button">طباعة</button>
+    <button id="rx-close" class="btn light" type="button">إغلاق</button>
+  </div>
+</div>
 <!-- Report overlay (screen preview and print) -->
 <div id="print-area"></div>
 <div id="overlay-bar" hidden>
@@ -694,7 +755,7 @@
         const r = el.getBoundingClientRect();
         return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
       });
-      const canvas = await window.html2canvas(stage, { scale: 3, backgroundColor: "#ffffff", logging: false });
+      const canvas = await window.html2canvas(stage, { scale: 3, backgroundColor: null, logging: false });
       return { canvas, logos, cssW };
     } finally {
       stage.remove();
@@ -730,7 +791,7 @@
       ctx = c.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, PW, PH);
-      ctx.globalAlpha = 0.06;                                 // watermark
+      ctx.globalAlpha = 0.09;                                 // watermark
       const wW = PW * 0.64, wH = logo.height * wW / logo.width;
       ctx.drawImage(logo, PW * 0.18, PH * 0.28, wW, wH);
       ctx.globalAlpha = 1;
@@ -851,6 +912,192 @@
   $("ov-print").addEventListener("click", () => exportPdf(currentSnap, "print", true));
   $("ov-close").addEventListener("click", closePreview);
 
+
+  /* ================= Prescriptions (روشتة الطبيب) =================
+     The prescription is designed at A6 (105 x 148 mm). It is printed two-up on A5 landscape
+     and cut along the dashed line, or printed alone on A6. */
+  const RX_DOC_KEY = "lab_rx_doctor";
+  const RX_FREQ = ["1 × daily (OD)", "2 × daily (BD)", "3 × daily (TDS)", "4 × daily (QID)", "At bedtime (HS)", "As needed (PRN)", "Every 8 hours", "Every 12 hours"];
+  const RX_MAX = 6;
+  let rxMeds = [];
+  let rxDrugsLoaded = false;
+  let rxCurrent = null;
+
+  function rxDoctorSaved() { try { return JSON.parse(localStorage.getItem(RX_DOC_KEY)) || {}; } catch (e) { return {}; } }
+  function fillDoctor() {
+    const d = rxDoctorSaved();
+    $("rx-dname").value = d.name || ""; $("rx-spec").value = d.spec || ""; $("rx-qual").value = d.qual || "";
+    $("rx-phone").value = d.phone || ""; $("rx-clinic").value = d.clinic || "";
+  }
+  function readDoctor() {
+    return { name: $("rx-dname").value.trim(), spec: $("rx-spec").value.trim(), qual: $("rx-qual").value.trim(),
+      phone: $("rx-phone").value.trim(), clinic: $("rx-clinic").value.trim() };
+  }
+  function renderMeds() {
+    $("rx-meds").innerHTML = rxMeds.map((m, i) => `
+      <div class="rx-med" data-i="${i}">
+        <input data-f="name" list="rx-drugs" placeholder="اسم الدواء والتركيز" value="${esc(m.name)}">
+        <input data-f="dose" placeholder="الجرعة، مثال: قرص واحد" value="${esc(m.dose)}">
+        <select data-f="freq">${RX_FREQ.map(f => `<option ${f === m.freq ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+        <input data-f="days" type="number" min="1" max="365" placeholder="أيام" value="${esc(m.days)}">
+        <button class="btn danger small" data-del="${i}" type="button">حذف</button>
+      </div>`).join("");
+    $("rx-add").disabled = rxMeds.length >= RX_MAX;
+  }
+  $("rx-meds").addEventListener("input", e => {
+    const row = e.target.closest(".rx-med"); if (!row || !e.target.dataset.f) return;
+    rxMeds[Number(row.dataset.i)][e.target.dataset.f] = e.target.value;
+  });
+  $("rx-meds").addEventListener("change", e => {
+    const row = e.target.closest(".rx-med"); if (!row || !e.target.dataset.f) return;
+    rxMeds[Number(row.dataset.i)][e.target.dataset.f] = e.target.value;
+  });
+  $("rx-meds").addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    rxMeds.splice(Number(b.dataset.del), 1);
+    if (!rxMeds.length) rxMeds.push({ name: "", dose: "", freq: RX_FREQ[0], days: "" });
+    renderMeds();
+  });
+  $("rx-add").addEventListener("click", () => {
+    if (rxMeds.length >= RX_MAX) return;
+    rxMeds.push({ name: "", dose: "", freq: RX_FREQ[0], days: "" });
+    renderMeds();
+  });
+  $("rx-save-doctor").addEventListener("click", () => {
+    try { localStorage.setItem(RX_DOC_KEY, JSON.stringify(readDoctor())); flash("rx-doc-msg", true, "تم حفظ بيانات الطبيب على هذا الجهاز."); }
+    catch (e) { flash("rx-doc-msg", false, "تعذّر الحفظ على هذا الجهاز."); }
+  });
+
+  /* Drug names from the pharmacy price list, offered while typing */
+  async function loadDrugNames() {
+    if (rxDrugsLoaded) return;
+    rxDrugsLoaded = true;
+    try {
+      const snap = await getDocs(collection(db, "pharmacy_companies"));
+      const names = new Set();
+      snap.forEach(d => Object.values(d.data().drugs || {}).forEach(x => { if (x && x.name) names.add(x.name); }));
+      $("rx-drugs").innerHTML = [...names].sort().map(n => `<option value="${esc(n)}">`).join("");
+    } catch (e) { rxDrugsLoaded = false; }
+  }
+
+  function openRx() {
+    const p = patientsCache.find(x => x.id === currentPatientId);
+    if (!p) { $("rx-empty").hidden = false; $("rx-body").hidden = true; return; }
+    $("rx-empty").hidden = true; $("rx-body").hidden = false;
+    fillDoctor();
+    $("rx-patient").textContent = `${p.name} · ID: ${p.id}${p.age ? " · " + p.age : ""}${p.gender ? " · " + (p.gender === "Male" ? "M" : "F") : ""}`;
+    $("rx-date").value = p.date || today();
+    if (!rxMeds.length) rxMeds = [{ name: "", dose: "", freq: RX_FREQ[0], days: "" }];
+    renderMeds();
+    loadDrugNames();
+  }
+
+  /* The prescription card, drawn at the real size of an A6 page */
+  function rxHtml(rx) {
+    const d = rx.doc, p = rx.patient;
+    const meds = rx.meds.filter(m => m.name.trim());
+    const line = (k, v) => `<div><b>${k}:</b> ${tx(v || "")}</div>`;
+    return `<div class="rx-card" style="width:105mm;height:148mm;position:relative;overflow:hidden;background:#fff;color:#111;direction:ltr;text-align:left;font-family:'Times New Roman',Times,serif;">
+      <img src="${LOGO}" alt="" style="position:absolute;left:19%;top:27%;width:62%;opacity:.07;">
+      <div style="position:relative;background:linear-gradient(120deg,#142746,#1F3864 50%,#2e5aa0);color:#fff;padding:6mm 6mm 3.5mm;border-radius:0 0 4mm 4mm;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:3mm;">
+          <div style="font-size:8.5pt;line-height:1.35;"><b style="font-size:11pt;">${esc(d.name || "Dr/ ...")}</b><br>${esc(d.spec || "")}<br><span style="font-size:7.5pt;">${esc(d.qual || "")}</span></div>
+          <div style="width:16mm;height:16mm;border-radius:50%;background:#fff;border:0.6mm solid #C9A227;overflow:hidden;flex-shrink:0;"><img src="${LOGO}" alt="" style="width:100%;height:100%;"></div>
+        </div>
+        ${d.clinic ? `<div style="font-family:Cairo,Tahoma,sans-serif;direction:rtl;text-align:right;font-size:7.5pt;color:#f3d77a;font-weight:700;margin-top:1.5mm;">${tx(d.clinic)}</div>` : ""}
+      </div>
+      <div style="height:0.7mm;background:linear-gradient(90deg,#C9A227,#f3d77a,#C9A227);"></div>
+      <div style="padding:3mm 6mm 0;position:relative;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div style="font-size:22pt;color:#1F3864;font-weight:700;line-height:1;">℞</div>
+          <div style="font-size:8pt;text-align:right;">${line("Date", fmtDate(p.date))}</div>
+        </div>
+        <div style="margin-top:2mm;border:0.25mm solid #d9d2bd;border-radius:3mm;background:rgba(251,249,243,.85);padding:1.8mm 2.5mm;font-size:8.2pt;display:grid;grid-template-columns:1fr 1fr;gap:0.8mm 3mm;">
+          <div style="grid-column:1/-1;"><b>Patient:</b> ${tx(p.name)}</div>
+          <div><b>Age:</b> ${tx(p.age)} ${p.gender ? (p.gender === "Male" ? "· M" : "· F") : ""}</div>
+          <div><b>Weight:</b> ${tx(p.weight ? p.weight + " kg" : "")}</div>
+          ${p.dx ? `<div style="grid-column:1/-1;"><b>Diagnosis:</b> ${tx(p.dx)}</div>` : ""}
+        </div>
+        <div style="margin-top:2.2mm;">
+          ${meds.map((m, i) => `<div style="display:flex;gap:2mm;padding:1.4mm 0;border-bottom:0.2mm solid #d9d2bd;">
+            <div style="width:5mm;font-weight:700;color:#1F3864;">${i + 1}.</div>
+            <div style="flex:1;"><div style="font-weight:700;font-size:9.5pt;">${tx(m.name)}</div><div style="font-size:8pt;color:#444;">${tx(m.dose)}</div></div>
+            <div style="width:27mm;text-align:right;font-size:7.8pt;">${esc(m.freq)}${m.days ? `<br>${esc(m.days)} days` : ""}</div>
+          </div>`).join("")}
+        </div>
+        ${rx.notes ? `<div style="margin-top:2.5mm;border-radius:3mm;background:#fbf9f3;border:0.25mm solid #e5dcc3;padding:1.8mm 2.5mm;font-size:8pt;white-space:pre-wrap;"><b>Advice:</b> ${tx(rx.notes)}</div>` : ""}
+      </div>
+      <div style="position:absolute;left:6mm;right:6mm;bottom:3.5mm;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+          <div style="width:42mm;font-size:7.8pt;"><div style="border-bottom:0.25mm solid #222;height:7mm;"></div>Doctor's signature</div>
+          <div style="width:20mm;height:20mm;border-radius:50%;border:0.3mm dashed #8a8f99;display:flex;align-items:center;justify-content:center;font-size:6.5pt;color:#8a8f99;">STAMP</div>
+        </div>
+        <div style="margin-top:2mm;background:linear-gradient(120deg,#142746,#1F3864,#2e5aa0);color:#fff;text-align:center;padding:1.2mm;font-size:7.2pt;border-radius:3mm;">${d.phone ? "Tel: " + esc(d.phone) : ""}</div>
+      </div>
+    </div>`;
+  }
+
+  /* Two-up A5 sheet (cut in half) or a single A6 page */
+  async function buildRxSheet(rx, mode) {
+    const part = await partCanvas(rxHtml(rx), 105);
+    const pieceW = Math.round(105 * RASTER), pieceH = Math.round(148 * RASTER);
+    const pieces = mode === "single" ? 1 : 2;
+    const c = document.createElement("canvas");
+    c.width = pieceW * pieces; c.height = pieceH;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < pieces; i++) ctx.drawImage(part.canvas, i * pieceW, 0, pieceW, pieceH);
+    if (pieces === 2) {
+      ctx.save();
+      ctx.setLineDash([16, 14]); ctx.strokeStyle = "#8a8f99"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(pieceW, 0); ctx.lineTo(pieceW, pieceH); ctx.stroke();
+      ctx.restore();
+    }
+    return pieces === 2
+      ? { canvas: c, w: 210, h: 148, name: "Rx-A5-2up" }
+      : { canvas: c, w: 105, h: 148, name: "Rx-A6" };
+  }
+  function rxPdf(sheet) {
+    const { jsPDF } = window.jspdf;
+    const o = sheet.w > sheet.h ? "landscape" : "portrait";
+    const pdf = new jsPDF({ unit: "mm", format: [sheet.w, sheet.h], orientation: o, compress: true });
+    pdf.addImage(sheet.canvas.toDataURL("image/png"), "PNG", 0, 0, sheet.w, sheet.h);
+    return pdf;
+  }
+  function readRx() {
+    const p = patientsCache.find(x => x.id === currentPatientId) || {};
+    return {
+      doc: readDoctor(),
+      patient: { name: p.name || "", age: p.age || "", gender: p.gender || "", date: $("rx-date").value || p.date || today(),
+        weight: $("rx-weight").value.trim(), dx: $("rx-dx").value.trim(), id: p.id || "" },
+      meds: rxMeds.slice(0, RX_MAX).map(m => ({ ...m, days: String(m.days || "").trim(), dose: (m.dose || "").trim() })),
+      notes: $("rx-notes").value.trim()
+    };
+  }
+  $("rx-preview").addEventListener("click", async () => {
+    const rx = readRx();
+    if (!rx.meds.some(m => m.name.trim())) { flash("rx-msg", false, "أضف دواء واحداً على الأقل."); return; }
+    flash("rx-msg", true, "جارٍ تجهيز الروشتة…");
+    try {
+      rxCurrent = await buildRxSheet(rx, $("rx-mode").value);
+      rxCurrent.rx = rx;
+      $("rx-pages").innerHTML = `<img src="${rxCurrent.canvas.toDataURL("image/png")}" alt="">`;
+      $("rx-area").hidden = false;
+      $("rx-msg").textContent = "";
+    } catch (e) { flash("rx-msg", false, "تعذّر تجهيز الروشتة: " + explainError(e)); }
+  });
+  function rxFileName() { const r = rxCurrent.rx; return `${rxCurrent.name}-${r.patient.id}-${r.patient.name || "patient"}-${r.patient.date || ""}.pdf`.replace(/[\\/:*?"<>|\s]+/g, "_"); }
+  $("rx-download").addEventListener("click", () => { if (rxCurrent) rxPdf(rxCurrent).save(rxFileName()); });
+  $("rx-print").addEventListener("click", () => {
+    if (!rxCurrent) return;
+    const win = window.open("", "_blank");
+    try {
+      win.location.href = URL.createObjectURL(rxPdf(rxCurrent).output("blob"));
+      toast("في نافذة الطباعة اختر: الحجم الفعلي (Actual size) ومقاس الورق نفسه", "warn");
+    } catch (e) { if (win) win.close(); toast("تعذّر تجهيز الطباعة: " + explainError(e), "bad"); }
+  });
+  $("rx-close").addEventListener("click", () => { $("rx-area").hidden = true; });
+
   /* ================= Login ================= */
   let me = null;
   $("login-form").addEventListener("submit", async e => {
@@ -912,6 +1159,8 @@
     $("tab-patients").hidden = name !== "patients";
     $("tab-work").hidden = name !== "work";
     $("tab-archive").hidden = name !== "archive";
+    $("tab-rx").hidden = name !== "rx";
+    if (name === "rx") openRx();
     if (name === "archive") loadArchive();
     if (name === "work") openWork(currentPatientId);
   }
