@@ -1330,6 +1330,31 @@
     if (el.tagName === "INPUT" && el.hasAttribute("data-def") && el.value.trim() === "") el.value = el.dataset.prev || el.dataset.def;
   });
 
+  /* Enter moves to the next result row (Shift+Enter to the previous one), across the panels too */
+  function resultFields() {
+    return [...document.querySelectorAll("#w-entry input[data-k], #w-entry select[data-k]")];
+  }
+  $("w-entry").addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    const el = e.target;
+    if (!el.matches("input[data-k], select[data-k]")) return;
+    e.preventDefault();
+    const all = resultFields();
+    const list = all.filter(x => x.dataset.k.endsWith("__res") && !x.closest("[hidden]"));
+    let i = list.indexOf(el);
+    if (i < 0) {
+      /* on a reference or unit cell: continue from the result cell of the same row */
+      for (let k = all.indexOf(el); k >= 0; k--) { if (list.includes(all[k])) { i = list.indexOf(all[k]); break; } }
+    }
+    const next = e.shiftKey ? list[i - 1] : list[i + 1];
+    if (!next) return;
+    const d = next.closest("details");
+    if (d) d.open = true;
+    next.focus();
+    if (typeof next.select === "function") next.select();
+    next.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+
   /* Malaria: species, stage and density appear only when the parasite is seen */
   $("w-entry").addEventListener("change", e => {
     if (e.target.dataset.k !== "malaria__BFFM__res") return;
