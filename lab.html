@@ -192,6 +192,7 @@
   .lh-band.compact .ar { width:37%; }
   .lh-band.compact .logo { width:72px; }
   .paper-pick { width:auto; min-width:140px; margin:0 6px 6px 0; padding:9px 12px; border-radius:10px; font-weight:700; }
+  #overlay-bar .ov-num { width:110px; padding:8px 10px; border-radius:10px; border:0; margin:0; font:inherit; }
 </style>
 </head>
 <body>
@@ -287,7 +288,7 @@
         <button id="w-archive" class="btn light" type="button">حفظ نسخة في الأرشيف</button>
         <select id="w-paper" class="paper-pick" title="حجم الورق">
       <option value="A3">A3</option><option value="A4">A4</option><option value="A5">A5</option><option value="A6">A6</option>
-      <option value="B5">B5</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
+      <option value="B5">B5</option><option value="Letter">Letter</option><option value="Legal">Legal</option><option value="Custom">مخصص</option>
     </select>
         <select id="w-orient" class="paper-pick" title="اتجاه الورق"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select>
         <button id="w-preview" class="btn" type="button">معاينة وطباعة</button>
@@ -316,10 +317,14 @@
   <label class="ov-lbl">الورق
     <select id="ov-paper">
       <option value="A3">A3</option><option value="A4">A4</option><option value="A5">A5</option><option value="A6">A6</option>
-      <option value="B5">B5</option><option value="Letter">Letter</option><option value="Legal">Legal</option>
+      <option value="B5">B5</option><option value="Letter">Letter</option><option value="Legal">Legal</option><option value="Custom">مخصص</option>
     </select></label>
   <label class="ov-lbl">الاتجاه
     <select id="ov-orient"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select></label>
+  <span id="ov-custom" hidden>
+    <input id="ov-cw" type="number" min="50" max="1000" placeholder="عرض مم" class="ov-num">
+    <input id="ov-ch" type="number" min="50" max="1000" placeholder="ارتفاع مم" class="ov-num">
+  </span>
   <button id="ov-download" class="btn gold" type="button">تحميل PDF</button>
   <button id="ov-print" class="btn" type="button">طباعة</button>
   <button id="ov-close" class="btn light" type="button">إغلاق</button>
@@ -606,13 +611,18 @@
   };
   const MARGIN = { side: 8, top: 7, bottom: 7 };          // mm
   const GAP_MM = 3;
-  const RASTER = 150 / 25.4;                               // page pixels per millimetre
+  const RASTER = 300 / 25.4;                               // page pixels per millimetre
   const CSS_PER_MM = 96 / 25.4;                            // css pixels per millimetre (real size)
   const settings = {
     paper: localStorage.getItem("lab_paper") || "A4",
-    orient: localStorage.getItem("lab_orient") || "portrait"
+    orient: localStorage.getItem("lab_orient") || "portrait",
+    custom: JSON.parse(localStorage.getItem("lab_custom") || "null") || { w: 148, h: 210 }
   };
   function pageSizeMm() {
+    if (settings.paper === "Custom") {
+      const c = settings.custom;
+      return settings.orient === "landscape" ? [c.h, c.w] : [c.w, c.h];
+    }
     const [w, h] = PAPERS[settings.paper] || PAPERS.A4;
     return settings.orient === "landscape" ? [h, w] : [w, h];
   }
@@ -684,7 +694,7 @@
         const r = el.getBoundingClientRect();
         return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
       });
-      const canvas = await window.html2canvas(stage, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      const canvas = await window.html2canvas(stage, { scale: 3, backgroundColor: "#ffffff", logging: false });
       return { canvas, logos, cssW };
     } finally {
       stage.remove();
@@ -748,7 +758,7 @@
         if (src < sc.height) newPage();
       }
     }
-    return pages.map(c => c.toDataURL("image/jpeg", 0.92));
+    return pages.map(c => c.toDataURL("image/png"));
   }
 
   function buildPdf(pages) {
@@ -756,14 +766,14 @@
     const [W, H] = pageSizeMm();
     const o = W > H ? "landscape" : "portrait";
     const pdf = new jsPDF({ unit: "mm", format: [W, H], orientation: o, compress: true });
-    pages.forEach((img, i) => { if (i) pdf.addPage([W, H], o); pdf.addImage(img, "JPEG", 0, 0, W, H); });
+    pages.forEach((img, i) => { if (i) pdf.addPage([W, H], o); pdf.addImage(img, "PNG", 0, 0, W, H); });
     return pdf;
   }
   const pdfName = snap => (`${snap.patient.id}-${snap.patient.name || "patient"}-${snap.patient.date || ""}.pdf`).replace(/[\\/:*?"<>|\s]+/g, "_");
 
   /* ================= Preview, PDF and archive ================= */
   let currentSnap = null, currentPages = null, currentKey = "";
-  const pagesKey = snap => JSON.stringify([settings.paper, settings.orient, snap.patient.id, snap.patient.date, snap.createdAt]);
+  const pagesKey = snap => JSON.stringify([settings.paper, settings.orient, settings.custom, snap.patient.id, snap.patient.date, snap.createdAt]);
   async function openPreview(snap) {
     currentSnap = snap; currentPages = null;
     toast("جارٍ تجهيز الصفحات…", "warn");
@@ -797,6 +807,7 @@
       }
       if (mode === "download" || !win) { pdf.save(pdfName(snap)); return; }
       win.location.href = URL.createObjectURL(pdf.output("blob"));
+      toast("في نافذة الطباعة اختر: الحجم الفعلي (Actual size) ومقاس الورق نفسه", "warn");
     } catch (e) {
       if (win) win.close();
       toast("تعذّر إنشاء PDF: " + explainError(e), "bad");
@@ -822,6 +833,20 @@
   $("w-orient").addEventListener("change", () => { $("ov-orient").value = $("w-orient").value; $("ov-orient").dispatchEvent(new Event("change")); });
   $("ov-paper").addEventListener("change", () => { $("w-paper").value = $("ov-paper").value; });
   $("ov-orient").addEventListener("change", () => { $("w-orient").value = $("ov-orient").value; });
+  function syncCustomInputs() {
+    $("ov-custom").hidden = settings.paper !== "Custom";
+    $("ov-cw").value = settings.custom.w;
+    $("ov-ch").value = settings.custom.h;
+  }
+  syncCustomInputs();
+  $("ov-paper").addEventListener("change", syncCustomInputs);
+  ["ov-cw", "ov-ch"].forEach(id => $(id).addEventListener("change", () => {
+    const w = Number($("ov-cw").value), h = Number($("ov-ch").value);
+    if (w < 50 || h < 50 || w > 1000 || h > 1000) { toast("المقاس بين 50 و 1000 مم", "warn"); return; }
+    settings.custom = { w, h };
+    localStorage.setItem("lab_custom", JSON.stringify(settings.custom));
+    if (currentSnap) openPreview(currentSnap);
+  }));
   $("ov-download").addEventListener("click", () => exportPdf(currentSnap, "download", true));
   $("ov-print").addEventListener("click", () => exportPdf(currentSnap, "print", true));
   $("ov-close").addEventListener("click", closePreview);
