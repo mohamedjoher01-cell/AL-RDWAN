@@ -200,6 +200,11 @@
   .rx-med { display:grid; grid-template-columns: 1.6fr 1.2fr 1.3fr 0.7fr auto; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid #e6e9f0; }
   .rx-med input, .rx-med select { margin:0; }
   @media (max-width: 760px) { .rx-med { grid-template-columns: 1fr 1fr; } }
+  .pill { display:inline-block; padding:4px 12px; border-radius:999px; font-weight:800; font-size:13px; margin-inline-end:8px; }
+  .pill.done { background:#12b76a; color:#fff; }
+  .pill.todo { background:#fff4e5; color:#b54708; border:1px solid #f79009; }
+  .row.is-done { border-inline-start:6px solid #12b76a; padding-inline-start:12px; background:linear-gradient(90deg,rgba(18,183,106,.06),transparent); }
+  .row.is-todo { border-inline-start:6px solid #f79009; padding-inline-start:12px; background:linear-gradient(90deg,rgba(247,144,9,.06),transparent); }
 </style>
 </head>
 <body>
@@ -236,6 +241,7 @@
     <div class="card">
       <div class="row">
         <input id="p-search" placeholder="بحث بالاسم أو الرقم التسلسلي" style="max-width:360px;margin:0;">
+        <select id="p-filter" style="max-width:200px;margin:0;"><option value="all">كل المرضى</option><option value="todo">لم تُطبع بعد</option><option value="done">تم طباعتها</option></select>
         <button id="p-new" class="btn gold" type="button">+ مريض جديد</button>
       </div>
       <div id="p-list"></div>
@@ -863,7 +869,7 @@
       const pages = (currentPages && currentSnap === snap && currentKey === pagesKey(snap)) ? currentPages : await buildPages(snap);
       const pdf = buildPdf(pages);
       if (save) {
-        try { commit(saveArchive(snap, "print"), "تم حفظ النتيجة في الأرشيف"); }
+        try { commit(saveArchive(snap, "print"), "تم حفظ النتيجة في الأرشيف"); markPrinted(snap.patient.id); }
         catch (e) { toast("تعذّر حفظ السجل: " + explainError(e), "bad"); }
       }
       if (mode === "download" || !win) { pdf.save(pdfName(snap)); return; }
@@ -1179,14 +1185,43 @@
     }
     patientsCache.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     renderPatients();
+    backfillPrinted();
+  }
+  /* Patients whose results were printed before this mark existed get it once, from the archive */
+  async function backfillPrinted() {
+    if (localStorage.getItem("lab_printed_backfill_v1")) return;
+    try {
+      const snap = await getDocs(collection(db, "prints"));
+      const last = {};
+      snap.forEach(d => { const x = d.data(); if (x.source === "print") last[x.patientId] = Math.max(last[x.patientId] || 0, x.printedAt || 0); });
+      for (const p of patientsCache) {
+        if (!p.printedAt && last[p.id]) { p.printedAt = last[p.id]; updateDoc(doc(db, "patients", p.id), { printedAt: last[p.id] }).catch(() => {}); }
+      }
+      localStorage.setItem("lab_printed_backfill_v1", "1");
+      renderPatients();
+    } catch (e) { /* the archive is not readable now: try again next time */ }
+  }
+  function markPrinted(pid) {
+    const now = Date.now();
+    patchLocal(pid, { printedAt: now });
+    renderPatients();
+    updateDoc(doc(db, "patients", pid), { printedAt: now }).catch(() => {});
   }
   function renderPatients() {
     const q = $("p-search").value.trim().toLowerCase();
-    const list = patientsCache.filter(p => !q || String(p.id).toLowerCase().includes(q) || (p.name || "").toLowerCase().includes(q));
+    const f = $("p-filter").value;
+    const list = patientsCache.filter(p =>
+      (!q || String(p.id).toLowerCase().includes(q) || (p.name || "").toLowerCase().includes(q)) &&
+      (f === "all" || (f === "done" ? !!p.printedAt : !p.printedAt)));
     if (!list.length) { $("p-list").innerHTML = '<p class="muted">لا يوجد مرضى مطابقون.</p>'; return; }
     $("p-list").innerHTML = list.map(p => `
-      <div class="row">
-        <div><b>${tx(p.name)}</b> <span class="muted">· ID: ${esc(p.id)} · ${esc(fmtDate(p.date))}</span></div>
+      <div class="row ${p.printedAt ? "is-done" : "is-todo"}">
+        <div>
+          ${p.printedAt
+            ? `<span class="pill done">✔ تم الطباعة</span><span class="muted">آخر طباعة: ${esc(new Date(p.printedAt).toLocaleDateString("ar-SD"))}</span>`
+            : `<span class="pill todo">● لم تُطبع بعد</span>`}
+          <div style="margin-top:6px;"><b>${tx(p.name)}</b> <span class="muted">· ID: ${esc(p.id)} · ${esc(fmtDate(p.date))}</span></div>
+        </div>
         <div>
           <button class="btn gold small" data-open="${esc(p.id)}" type="button">الفحوصات والنتائج</button>
           <button class="btn light small" data-edit="${esc(p.id)}" type="button">تعديل البيانات</button>
@@ -1204,6 +1239,7 @@
     }));
   }
   $("p-search").addEventListener("input", renderPatients);
+  $("p-filter").addEventListener("change", renderPatients);
 
   function nextId() {
     const nums = patientsCache.map(p => parseInt(p.id, 10)).filter(n => !isNaN(n));
@@ -1243,6 +1279,7 @@
       tests: old.tests || [], results: old.results || {}, createdAt: old.createdAt || Date.now()
     };
     patientsCache = patientsCache.filter(p => p.id !== id).concat([{ id, ...data }]);
+    patientsCache.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     renderPatients();
     $("p-form-card").hidden = true;
     commit(setDoc(doc(db, "patients", id), data), "تم حفظ بيانات المريض");
