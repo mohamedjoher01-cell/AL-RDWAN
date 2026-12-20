@@ -205,6 +205,13 @@
   .pill.todo { background:#fff4e5; color:#b54708; border:1px solid #f79009; }
   .row.is-done { border-inline-start:6px solid #12b76a; padding-inline-start:12px; background:linear-gradient(90deg,rgba(18,183,106,.06),transparent); }
   .row.is-todo { border-inline-start:6px solid #f79009; padding-inline-start:12px; background:linear-gradient(90deg,rgba(247,144,9,.06),transparent); }
+  .cmt-box { margin-top:10px; padding:10px 12px; border-radius:14px; background:linear-gradient(90deg,#f3f6fb,#fbf7e8); border:1px solid #e3e7ef; }
+  .cmt-box label { display:block; font-weight:800; color:var(--navy); margin-bottom:4px; }
+  .cmt-box textarea { min-height:64px; margin:4px 0 6px; }
+  .cmt-print { padding:6px 8px; font-size:12.5px; border-top:1px solid #b5b5b5; background:rgba(250,247,239,.7); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  #cbc-edit { position:fixed; top:12px; left:50%; transform:translateX(-50%); width:min(720px, 94vw); background:#fff; border-radius:16px; padding:12px 14px; box-shadow:0 14px 40px rgba(0,0,0,.35); z-index:960; }
+  #cbc-edit label { display:block; font-weight:800; color:#1F3864; margin-bottom:4px; }
+  #cbc-edit textarea { min-height:70px; margin:6px 0; }
 </style>
 </head>
 <body>
@@ -380,6 +387,15 @@
 </div>
 <!-- Report overlay (screen preview and print) -->
 <div id="print-area"></div>
+<div id="cbc-edit" hidden>
+  <label>تعليق CBC (يُطبع تحت جدول CBC)</label>
+  <textarea id="cbc-edit-text"></textarea>
+  <div>
+    <button id="cbc-edit-apply" class="btn gold small" type="button">تطبيق على الصفحات</button>
+    <button id="cbc-edit-close" class="btn light small" type="button">إخفاء</button>
+  </div>
+  <div class="muted">التعديل هنا يغيّر النسخة المعروضة والمطبوعة، ويُحفظ في الأرشيف عند التحميل أو الطباعة.</div>
+</div>
 <div id="overlay-bar" hidden>
   <label class="ov-lbl">الورق
     <select id="ov-paper">
@@ -487,8 +503,47 @@
     { key: "other", title: "Other", icon: "📋" }
   ];
   const MAL_NEG = "No malaria parasite seen ve-", MAL_POS = "Malaria parasite seen ve+";
+  /* CBC reference ranges (as on the printed form) and the automatic comment */
+  const CBC_RANGES = { WBC: [4, 11], RBC: [4, 5.5], HGB: [11, 17], HCT: [37, 54], MCV: [80, 100], MCH: [26, 32], MCHC: [32, 36], PLT: [150, 450],
+    Lymphocytes: [20, 45], Neutrophils: [45, 75], Monocytes: [2, 10], Eosinophils: [1, 6], Basophils: [0, 1] };
+  const cbcNum = s => { const x = String(s ?? "").replace(/,/g, "").trim(); return x === "" ? NaN : Number(x); };
+  function cbcComment(v) {
+    const g = k => (Number.isFinite(v[k]) ? v[k] : null);
+    if (!Object.keys(CBC_RANGES).some(k => g(k) !== null)) return "";
+    const notes = [];
+    const wbc = g("WBC"), hgb = g("HGB"), rbc = g("RBC"), mcv = g("MCV"), mch = g("MCH"), mchc = g("MCHC"), plt = g("PLT");
+    if (wbc !== null && wbc > 11) notes.push("Leucocytosis");
+    if (wbc !== null && wbc < 4) notes.push("Leucopenia");
+    if (g("Neutrophils") !== null && g("Neutrophils") > 75) notes.push("Neutrophilia");
+    if (g("Lymphocytes") !== null && g("Lymphocytes") > 45) notes.push("Lymphocytosis");
+    if (g("Monocytes") !== null && g("Monocytes") > 10) notes.push("Monocytosis");
+    if (g("Eosinophils") !== null && g("Eosinophils") > 6) notes.push("Eosinophilia");
+    if (g("Basophils") !== null && g("Basophils") > 1) notes.push("Basophilia");
+    if (hgb !== null && hgb < 11) {
+      const size = mcv === null ? "" : mcv < 80 ? "Microcytic" : mcv > 100 ? "Macrocytic" : "Normocytic";
+      const hypo = (mchc !== null && mchc < 32) || (mch !== null && mch < 26);
+      const chrom = hypo ? "hypochromic" : (mchc !== null || mch !== null ? "normochromic" : "");
+      const name = [size, chrom].filter(Boolean).join(" ");
+      notes.push(name ? `${name} anemia` : "Anemia");
+    }
+    if (hgb !== null && hgb > 17) notes.push("High hemoglobin");
+    if (rbc !== null && rbc > 5.5) notes.push("High RBC count");
+    if (plt !== null && plt < 150) notes.push("Thrombocytopenia");
+    if (plt !== null && plt > 450) notes.push("Thrombocytosis");
+    if (!notes.length) return "All CBC parameters are within the reference ranges.";
+    return notes.join(". ") + ".";
+  }
+  function cbcCommentFor(results, sec) {
+    const auto = valueOf(results, sec, "comment", "auto", "1") === "1";
+    return auto ? cbcComment(cbcValuesFrom(results, sec)) : valueOf(results, sec, "comment", "res", "");
+  }
+  function cbcValuesFrom(results, sec) {
+    const v = {};
+    Object.keys(CBC_RANGES).forEach(k => { v[k] = cbcNum(valueOf(results, sec, slug(k), "res", "")); });
+    return v;
+  }
   const BUILTIN = [
-    { key: "cbc", title: "Hematology Report (CBC)", cat: "routine", rows: [
+    { key: "cbc", title: "Hematology Report (CBC)", cat: "routine", comment: true, rows: [
       ["WBC","x10³/µL","4.0 – 11.0"],["RBC","x10⁶/µL","4.0 – 5.5"],["HGB","g/dL","11.0 – 17.0"],["HCT","%","37 – 54"],
       ["MCV","fL","80 – 100"],["MCH","Pg","26 – 32"],["MCHC","g/dL","32 – 36"],["PLT","x10³/µL","150 – 450"],
       ["Lymphocytes","%","20 – 45"],["Neutrophils","%","45 – 75"],["Monocytes","%","2 – 10"],["Eosinophils","%","1 – 6"],
@@ -569,7 +624,7 @@
         groups: p.groups.map(g => ({ title: g.title, fields: g.fields.map(f => ({ label: f.label, slug: slug(f.label), type: f.type || "text",
           options: f.options || [], suggest: f.suggest || [], types: f.types || [], grades: f.grades || [], whenPositive: !!f.whenPositive, qty: f.qty || ["Few", "Moderate", "Many"], def: f.def ?? "", required: !!f.required })) })) };
       if (panelKind(p) === "pairs") return { sec: p.key, title: p.title, kind: "pairs", items: p.items.map(l => ({ label: l, slug: slug(l) })) };
-      return { sec: p.key, title: p.title, kind: "table", simple: panelKind(p) === "simple",
+      return { sec: p.key, title: p.title, kind: "table", simple: panelKind(p) === "simple", comment: !!p.comment,
         cols: panelKind(p) === "simple" ? ["Test", "Result"] : ["Test", "Result", "Ref. Values", "Units"],
         rows: p.rows.map(r => ({ label: r[0], slug: slug(r[0]), unit: r[1] || "", ref: r[2] || "" })) };
     });
@@ -606,6 +661,7 @@
           items: g.fields.filter(f => !f.whenPositive || valueOf(results, s.sec, "BFFM", "res", MAL_NEG) === MAL_POS).map(f => ({ label: f.label, res: f.type === "seen" ? seenText(results, s.sec, f) : f.type === "pair" ? pairText(results, s.sec, f) : valueOf(results, s.sec, f.slug, "res", f.def) })) })) };
         if (s.kind === "pairs") return { title: s.title, kind: "pairs", items: s.items.map(i => ({ label: i.label, res: valueOf(results, s.sec, i.slug, "res") })) };
         return { title: s.title, kind: "table", simple: s.simple, cols: s.cols,
+          comment: s.comment ? cbcCommentFor(results, s.sec) : "",
           rows: s.rows.map(r => ({ label: r.label, res: valueOf(results, s.sec, r.slug, "res"),
             ref: valueOf(results, s.sec, r.slug, "ref", r.ref), unit: valueOf(results, s.sec, r.slug, "unit", r.unit) })) };
       }),
@@ -620,6 +676,19 @@
       if (f.required && !valueOf(results, s.sec, f.slug, "res", f.def)) miss.push(f.label);
     })));
     return miss;
+  }
+
+  /* The comment box under a panel: written from the values, and it keeps following them until the user writes his own */
+  function commentBox(s, results) {
+    const auto = valueOf(results, s.sec, "comment", "auto", "1") === "1";
+    const saved = valueOf(results, s.sec, "comment", "res", "");
+    const text = auto ? cbcComment(cbcValuesFrom(results, s.sec)) : saved;
+    return `<div class="cmt-box">
+      <label>Comment <span class="muted">تعليق تلقائي حسب القيم، ويمكنك تعديله</span></label>
+      <textarea data-k="${s.sec}__comment__res">${esc(text)}</textarea>
+      <input type="hidden" data-k="${s.sec}__comment__auto" value="${auto ? "1" : "0"}">
+      <button class="btn light small" data-regen="1" type="button">إعادة التوليد من القيم</button>
+    </div>`;
   }
 
   /* Entry form: one collapsible block per selected panel */
@@ -663,6 +732,7 @@
             <td><input data-k="${s.sec}__${r.slug}__ref" value="${esc(valueOf(results, s.sec, r.slug, "ref", r.ref))}"></td>
             <td><input data-k="${s.sec}__${r.slug}__unit" value="${esc(valueOf(results, s.sec, r.slug, "unit", r.unit))}"></td></tr>`).join("") + `</tbody></table>`;
       }
+      if (s.comment) body += commentBox(s, results);
       return `<details class="ent" ${i < 3 ? "open" : ""}><summary>${esc(s.title)}</summary><div class="body">${body}</div></details>`;
     }).join("");
   }
@@ -718,7 +788,7 @@
       const body = rows.map(r => s.simple
         ? `<tr><td>${tx(r.label)}</td><td>${tx(r.res)}</td></tr>`
         : `<tr><td>${tx(r.label)}</td><td>${tx(r.res)}</td><td>${tx(r.ref)}</td><td>${tx(r.unit)}</td></tr>`).join("");
-      return `<div class="sec"><div class="bar-r">${esc(s.title)}</div><table class="grid"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+      return `<div class="sec"><div class="bar-r">${esc(s.title)}</div><table class="grid"><thead>${head}</thead><tbody>${body}</tbody></table>${s.comment ? `<div class="cmt-print"><b>Comment:</b> ${tx(s.comment)}</div>` : ""}</div>`;
     return "";
   }
 
@@ -850,6 +920,9 @@
       $("print-area").innerHTML = currentPages.map(src => `<img class="page-img" src="${src}" alt="">`).join("");
       $("print-area").classList.add("show");
       $("overlay-bar").hidden = false;
+      const cbc = snap.sections.find(s => s.title === "Hematology Report (CBC)");
+      $("cbc-edit").hidden = !cbc;
+      if (cbc) $("cbc-edit-text").value = cbc.comment || "";
     } catch (e) {
       toast("تعذّر تجهيز الصفحات: " + explainError(e), "bad");
     }
@@ -914,6 +987,14 @@
     localStorage.setItem("lab_custom", JSON.stringify(settings.custom));
     if (currentSnap) openPreview(currentSnap);
   }));
+  $("cbc-edit-apply").addEventListener("click", async () => {
+    const cbc = currentSnap && currentSnap.sections.find(s => s.title === "Hematology Report (CBC)");
+    if (!cbc) return;
+    cbc.comment = $("cbc-edit-text").value.trim();
+    toast("جارٍ تحديث الصفحات…", "warn");
+    await openPreview(currentSnap);
+  });
+  $("cbc-edit-close").addEventListener("click", () => { $("cbc-edit").hidden = true; });
   $("ov-download").addEventListener("click", () => exportPdf(currentSnap, "download", true));
   $("ov-print").addEventListener("click", () => exportPdf(currentSnap, "print", true));
   $("ov-close").addEventListener("click", closePreview);
@@ -1390,6 +1471,36 @@
     next.focus();
     if (typeof next.select === "function") next.select();
     next.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+
+  /* CBC comment: follows the values until the user writes his own */
+  function cbcFromDom() {
+    const v = {};
+    Object.keys(CBC_RANGES).forEach(k => {
+      const el = document.querySelector(`#w-entry [data-k="cbc__${slug(k)}__res"]`);
+      v[k] = el ? cbcNum(el.value) : NaN;
+    });
+    return v;
+  }
+  function refreshCbcComment(force) {
+    const ta = document.querySelector('#w-entry textarea[data-k="cbc__comment__res"]');
+    const flag = document.querySelector('#w-entry input[data-k="cbc__comment__auto"]');
+    if (!ta || !flag) return;
+    if (!force && flag.value !== "1") return;
+    flag.value = "1";
+    ta.value = cbcComment(cbcFromDom());
+  }
+  $("w-entry").addEventListener("input", e => {
+    const k = e.target.dataset.k || "";
+    if (k === "cbc__comment__res") {
+      const flag = document.querySelector('#w-entry input[data-k="cbc__comment__auto"]');
+      if (flag) flag.value = "0";
+      return;
+    }
+    if (/^cbc__.+__res$/.test(k)) refreshCbcComment(false);
+  });
+  $("w-entry").addEventListener("click", e => {
+    if (e.target.matches("[data-regen]")) refreshCbcComment(true);
   });
 
   /* Malaria: species, stage and density appear only when the parasite is seen */
