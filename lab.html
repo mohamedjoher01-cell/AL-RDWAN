@@ -212,6 +212,8 @@
   #cbc-edit { position:fixed; top:12px; left:50%; transform:translateX(-50%); width:min(720px, 94vw); background:#fff; border-radius:16px; padding:12px 14px; box-shadow:0 14px 40px rgba(0,0,0,.35); z-index:960; }
   #cbc-edit label { display:block; font-weight:800; color:#1F3864; margin-bottom:4px; }
   #cbc-edit textarea { min-height:70px; margin:6px 0; }
+  .pill.wa-sent { background:#0f766e; color:#fff; }
+  .pill.wa-todo { background:#fef3f2; color:#b42318; border:1px solid #f04438; }
 </style>
 </head>
 <body>
@@ -248,7 +250,7 @@
     <div class="card">
       <div class="row">
         <input id="p-search" placeholder="بحث بالاسم أو الرقم التسلسلي" style="max-width:360px;margin:0;">
-        <select id="p-filter" style="max-width:200px;margin:0;"><option value="all">كل المرضى</option><option value="todo">لم تُطبع بعد</option><option value="done">تم طباعتها</option></select>
+        <select id="p-filter" style="max-width:200px;margin:0;"><option value="all">كل المرضى</option><option value="todo">لم تُطبع بعد</option><option value="done">تم طباعتها</option><option value="wa-yes">أُرسلت عبر واتساب</option><option value="wa-no">لم ترسل عبر واتساب</option></select>
         <button id="p-new" class="btn gold" type="button">+ مريض جديد</button>
       </div>
       <div id="p-list"></div>
@@ -413,6 +415,7 @@
   <button id="ov-print" class="btn" type="button">طباعة</button>
   <button id="ov-chat" class="btn gold" type="button">فتح محادثة المريض</button>
   <button id="ov-share" class="btn" type="button">مشاركة الملف</button>
+  <button id="ov-sent" class="btn" type="button">تأكيد الإرسال عبر واتساب</button>
   <button id="ov-close" class="btn light" type="button">إغلاق</button>
 </div>
 
@@ -995,6 +998,15 @@
       }
     })();
   }
+  function markSent(pid) {
+    const now = Date.now();
+    patchLocal(pid, { whatsappAt: now });
+    if (!patientsCache.find(p => p.id === pid)?.printedAt) markPrinted(pid);
+    renderPatients();
+    updateDoc(doc(db, "patients", pid), { whatsappAt: now }).catch(() => {});
+    toast("تم تسجيل إرسال النتيجة عبر واتساب", "ok");
+  }
+  $("ov-sent").addEventListener("click", () => { if (currentSnap) markSent(currentSnap.patient.id); });
   $("ov-chat").addEventListener("click", () => { if (currentSnap) openPatientChat(currentSnap); });
   $("ov-share").addEventListener("click", () => { if (currentSnap) sharePdf(currentSnap); });
   function saveArchive(snap, source) {
@@ -1365,7 +1377,7 @@
     const f = $("p-filter").value;
     const list = patientsCache.filter(p =>
       (!q || String(p.id).toLowerCase().includes(q) || normAr(p.name).includes(q)) &&
-      (f === "all" || (f === "done" ? !!p.printedAt : !p.printedAt)));
+      (f === "all" || (f === "done" ? !!p.printedAt : f === "todo" ? !p.printedAt : f === "wa-yes" ? !!p.whatsappAt : f === "wa-no" ? !!p.printedAt && !p.whatsappAt : true)));
     if (!list.length) { $("p-list").innerHTML = '<p class="muted">لا يوجد مرضى مطابقون.</p>'; return; }
     $("p-list").innerHTML = list.map(p => `
       <div class="row ${p.printedAt ? "is-done" : "is-todo"}">
@@ -1373,16 +1385,25 @@
           ${p.printedAt
             ? `<span class="pill done">✔ تم الطباعة</span><span class="muted">آخر طباعة: ${esc(new Date(p.printedAt).toLocaleDateString("ar-SD"))}</span>`
             : `<span class="pill todo">● لم تُطبع بعد</span>`}
+          ${p.printedAt ? (p.whatsappAt
+            ? `<span class="pill wa-sent">✔ أُرسلت عبر واتساب</span><span class="muted">${esc(new Date(p.whatsappAt).toLocaleDateString("ar-SD"))}</span>`
+            : `<span class="pill wa-todo">✖ لم ترسل عبر واتساب</span>`) : ""}
           <div style="margin-top:6px;"><b>${tx(p.name)}</b> <span class="muted">· ID: ${esc(p.id)} · ${esc(fmtDate(p.date))}</span></div>
         </div>
         <div>
           <button class="btn gold small" data-open="${esc(p.id)}" type="button">الفحوصات والنتائج</button>
+          ${p.whatsappAt ? `<button class="btn light small" data-unsent="${esc(p.id)}" type="button">إلغاء علامة الواتساب</button>` : ""}
           <button class="btn light small" data-edit="${esc(p.id)}" type="button">تعديل البيانات</button>
           <button class="btn danger small" data-delp="${esc(p.id)}" type="button">حذف</button>
         </div>
       </div>`).join("");
     document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => { currentPatientId = b.dataset.open; showTab("work"); }));
     document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openPatientForm(b.dataset.edit)));
+    document.querySelectorAll("[data-unsent]").forEach(b => b.addEventListener("click", () => {
+      patchLocal(b.dataset.unsent, { whatsappAt: null });
+      renderPatients();
+      updateDoc(doc(db, "patients", b.dataset.unsent), { whatsappAt: null }).catch(() => {});
+    }));
     document.querySelectorAll("[data-delp]").forEach(b => b.addEventListener("click", async () => {
       if (!confirm("حذف المريض وكل نتائجه؟ النسخ المحفوظة في الأرشيف تبقى.")) return;
       patientsCache = patientsCache.filter(p => p.id !== b.dataset.delp);
