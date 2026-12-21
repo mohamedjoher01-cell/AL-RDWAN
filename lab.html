@@ -265,6 +265,7 @@
             <select name="gender"><option value="">—</option><option value="Male">ذكر</option><option value="Female">أنثى</option></select></div>
           <div><label class="muted">العنوان</label><input name="address"></div>
           <div><label class="muted">محال من (Referred By)</label><input name="referredBy"></div>
+          <div><label class="muted">هاتف المريض (واتساب)</label><input name="phone" placeholder="0901133700"></div>
         </div>
         <button class="btn" type="submit">حفظ المريض</button>
         <button id="p-cancel" class="btn light" type="button">إلغاء</button>
@@ -410,6 +411,7 @@
   </span>
   <button id="ov-download" class="btn gold" type="button">تحميل PDF</button>
   <button id="ov-print" class="btn" type="button">طباعة</button>
+  <button id="ov-share" class="btn" type="button">إرسال عبر واتساب</button>
   <button id="ov-close" class="btn light" type="button">إغلاق</button>
 </div>
 
@@ -920,6 +922,7 @@
       $("print-area").innerHTML = currentPages.map(src => `<img class="page-img" src="${src}" alt="">`).join("");
       $("print-area").classList.add("show");
       $("overlay-bar").hidden = false;
+      prepareShare();
       const cbc = snap.sections.find(s => s.title === "Hematology Report (CBC)");
       $("cbc-edit").hidden = !cbc;
       if (cbc) $("cbc-edit-text").value = cbc.comment || "";
@@ -928,6 +931,48 @@
     }
   }
   function closePreview() { $("print-area").classList.remove("show"); $("overlay-bar").hidden = true; }
+
+  /* Sending the result to WhatsApp: the PDF is attached through the phone's own share sheet */
+  let shareBlob = null, shareKey = "";
+  function prepareShare() {
+    shareBlob = null; shareKey = currentKey;
+    setTimeout(() => { try { if (currentPages) shareBlob = buildPdf(currentPages).output("blob"); } catch (e) { shareBlob = null; } }, 0);
+  }
+  /* Egyptian/Sudanese style numbers: 0901133700 becomes 249901133700 for WhatsApp */
+  function intlPhone(p) {
+    let d = String(p || "").replace(/\D/g, "");
+    if (!d) return "";
+    if (d.startsWith("00")) d = d.slice(2);
+    else if (d.startsWith("0")) d = "249" + d.slice(1);
+    return d;
+  }
+  async function sharePdf(snap) {
+    const phone = intlPhone((patientsCache.find(p => p.id === snap.patient.id) || {}).phone);
+    const name = pdfName(snap);
+    const text = `نتيجة تحليلك من معمل الرضوان للتحاليل الطبية - ID: ${snap.patient.id}`;
+    let blob = (shareBlob && shareKey === currentKey) ? shareBlob : null;
+    if (!blob) {
+      const pages = (currentPages && currentSnap === snap) ? currentPages : await buildPages(snap);
+      blob = buildPdf(pages).output("blob");
+    }
+    const file = new File([blob], name, { type: "application/pdf" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "نتيجة التحليل", text });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;        // the user closed the share sheet
+    }
+    /* Fallback: save the file, then open the WhatsApp chat so the file is attached by hand */
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");
+    toast("تم تحميل الملف. أرفقه في محادثة واتساب.", "warn");
+  }
+  $("ov-share").addEventListener("click", () => { if (currentSnap) sharePdf(currentSnap); });
   function saveArchive(snap, source) {
     const rec = {
       patientId: snap.patient.id, patientName: snap.patient.name, date: snap.patient.date,
@@ -1370,6 +1415,7 @@
     f.gender.value = p?.gender ?? "";
     f.address.value = p?.address ?? "";
     f.referredBy.value = p ? (p.referredBy ?? "") : (me?.displayName || "");
+    f.phone.value = p?.phone ?? "";
     f.date.value = p?.date ?? today();
     $("p-form-card").hidden = false;
     $("p-msg").textContent = "";
@@ -1388,7 +1434,7 @@
     const old = patientsCache.find(p => p.id === id) || {};
     const data = {
       name: f.name.value.trim(), age: f.age.value.trim(), gender: f.gender.value, address: f.address.value.trim(),
-      referredBy: f.referredBy.value.trim(), date: f.date.value,
+      referredBy: f.referredBy.value.trim(), date: f.date.value, phone: f.phone.value.trim(),
       tests: old.tests || [], results: old.results || {}, createdAt: old.createdAt || Date.now()
     };
     patientsCache = patientsCache.filter(p => p.id !== id).concat([{ id, ...data }]);
