@@ -411,7 +411,8 @@
   </span>
   <button id="ov-download" class="btn gold" type="button">تحميل PDF</button>
   <button id="ov-print" class="btn" type="button">طباعة</button>
-  <button id="ov-share" class="btn" type="button">إرسال عبر واتساب</button>
+  <button id="ov-chat" class="btn gold" type="button">فتح محادثة المريض</button>
+  <button id="ov-share" class="btn" type="button">مشاركة الملف</button>
   <button id="ov-close" class="btn light" type="button">إغلاق</button>
 </div>
 
@@ -972,6 +973,29 @@
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");
     toast("تم تحميل الملف. أرفقه في محادثة واتساب.", "warn");
   }
+  /* Opens the patient's WhatsApp chat directly (the number is used), and saves the PDF
+     so it can be attached from the chat with the paperclip. Web pages cannot attach a file to a chat by themselves. */
+  function openPatientChat(snap) {
+    const phone = intlPhone((patientsCache.find(p => p.id === snap.patient.id) || {}).phone);
+    const text = `نتيجة تحليلك من معمل الرضوان للتحاليل الطبية - ID: ${snap.patient.id}`;
+    if (!phone) toast("لم يُحفظ رقم هاتف لهذا المريض. أضفه من بيانات المريض.", "warn");
+    const win = window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank");   // opened at once, inside the click
+    (async () => {
+      try {
+        const blob = (shareBlob && shareKey === currentKey) ? shareBlob
+          : buildPdf((currentPages && currentSnap === snap) ? currentPages : await buildPages(snap)).output("blob");
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = pdfName(snap); document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        toast("تم تحميل الملف. في المحادثة اضغط 📎 واختر الملف من التنزيلات.", "warn");
+      } catch (e) {
+        if (win) win.close();
+        toast("تعذّر تجهيز الملف: " + explainError(e), "bad");
+      }
+    })();
+  }
+  $("ov-chat").addEventListener("click", () => { if (currentSnap) openPatientChat(currentSnap); });
   $("ov-share").addEventListener("click", () => { if (currentSnap) sharePdf(currentSnap); });
   function saveArchive(snap, source) {
     const rec = {
