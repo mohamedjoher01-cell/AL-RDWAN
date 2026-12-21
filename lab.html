@@ -416,7 +416,7 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
@@ -1325,6 +1325,32 @@
   $("p-search").addEventListener("input", renderPatients);
   $("p-filter").addEventListener("change", renderPatients);
 
+  /* Patient numbers continue from the highest number ever used. The counter is kept in the cloud
+     (counters/patients), and this device remembers the last number it used, so a new day never restarts at 1. */
+  const PID_KEY = "lab_last_pid";
+  const pidCounter = () => doc(db, "counters", "patients");
+  let pidEdited = false;
+  function localMaxId() {
+    const nums = patientsCache.map(p => parseInt(p.id, 10)).filter(n => !isNaN(n));
+    return Math.max(0, Number(localStorage.getItem(PID_KEY) || 0), ...nums);
+  }
+  async function suggestPatientId() {
+    let cloud = 0;
+    try { const s = await getDoc(pidCounter()); if (s.exists()) cloud = Number(s.data().last) || 0; } catch (e) { /* offline: use what this device knows */ }
+    return String(Math.max(cloud, localMaxId()) + 1);
+  }
+  function rememberPatientId(n) {
+    try { localStorage.setItem(PID_KEY, String(Math.max(Number(localStorage.getItem(PID_KEY) || 0), n))); } catch (e) {}
+  }
+  /* Called after a new patient is saved: the counter moves up to that number and never goes down */
+  function moveCounter(n) {
+    rememberPatientId(n);
+    runTransaction(db, async tx => {
+      const s = await tx.get(pidCounter());
+      const last = s.exists() ? Number(s.data().last) || 0 : 0;
+      if (n > last) tx.set(pidCounter(), { last: n });
+    }).catch(() => { /* offline: this device keeps the number, the counter moves on a later save */ });
+  }
   function nextId() {
     const nums = patientsCache.map(p => parseInt(p.id, 10)).filter(n => !isNaN(n));
     return String((nums.length ? Math.max(...nums) : 0) + 1);
@@ -1335,7 +1361,9 @@
     const p = id ? patientsCache.find(x => x.id === id) : null;
     editingPatientId = p ? p.id : null;
     $("p-form-title").textContent = p ? "تعديل بيانات المريض" : "مريض جديد";
-    f.pid.value = p ? p.id : nextId();
+    pidEdited = false;
+    f.pid.value = p ? p.id : String(localMaxId() + 1);
+    if (!p) suggestPatientId().then(id => { if (!pidEdited && !editingPatientId) f.pid.value = id; });
     f.pid.readOnly = !!p;
     f.name.value = p?.name ?? "";
     f.age.value = p?.age ?? "";
@@ -1348,6 +1376,7 @@
     $("p-form-card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   $("p-new").addEventListener("click", () => openPatientForm(null));
+  $("p-form").pid.addEventListener("input", () => { pidEdited = true; });
   $("p-cancel").addEventListener("click", () => { $("p-form-card").hidden = true; });
 
   $("p-form").addEventListener("submit", e => {
@@ -1367,6 +1396,7 @@
     renderPatients();
     $("p-form-card").hidden = true;
     commit(setDoc(doc(db, "patients", id), data), "تم حفظ بيانات المريض");
+    if (!editingPatientId && /^\d+$/.test(id)) moveCounter(Number(id));
   });
 
   /* ================= 2. Tests and results ================= */
