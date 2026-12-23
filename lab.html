@@ -230,6 +230,7 @@
     .tabs button { flex:1 1 auto; padding:10px 12px; font-size:14px; }
     #cbc-edit { width:94vw; }
   }
+  .entry-table input[readonly] { background:#f3f6fb; color:#1F3864; font-weight:700; }
 </style>
 </head>
 <body>
@@ -528,6 +529,9 @@
   /* CBC reference ranges (as on the printed form) and the automatic comment */
   const CBC_RANGES = { WBC: [4, 11], RBC: [4, 5.5], HGB: [11, 17], HCT: [37, 54], MCV: [80, 100], MCH: [26, 32], MCHC: [32, 36], PLT: [150, 450],
     Lymphocytes: [20, 45], Neutrophils: [45, 75], Monocytes: [2, 10], Eosinophils: [1, 6], Basophils: [0, 1] };
+  const HB_LABEL = "Hb (%)", HB_FACTOR = 6.8;
+  const hbFrom = h => (Number.isFinite(h) ? (h * HB_FACTOR).toFixed(1) : "");
+  function hbPercentFrom(results) { return hbFrom(cbcNum(valueOf(results, "cbc", "HGB", "res", ""))); }
   const cbcNum = s => { const x = String(s ?? "").replace(/,/g, "").trim(); return x === "" ? NaN : Number(x); };
   function cbcComment(v) {
     const g = k => (Number.isFinite(v[k]) ? v[k] : null);
@@ -566,7 +570,7 @@
   }
   const BUILTIN = [
     { key: "cbc", title: "Hematology Report (CBC)", cat: "routine", comment: true, rows: [
-      ["WBC","x10³/µL","4.0 – 11.0"],["RBC","x10⁶/µL","4.0 – 5.5"],["HGB","g/dL","11.0 – 17.0"],["HCT","%","37 – 54"],
+      ["WBC","x10³/µL","4.0 – 11.0"],["RBC","x10⁶/µL","4.0 – 5.5"],["HGB","g/dL","11.0 – 17.0"],["Hb (%)","%",""],["HCT","%","37 – 54"],
       ["MCV","fL","80 – 100"],["MCH","Pg","26 – 32"],["MCHC","g/dL","32 – 36"],["PLT","x10³/µL","150 – 450"],
       ["Lymphocytes","%","20 – 45"],["Neutrophils","%","45 – 75"],["Monocytes","%","2 – 10"],["Eosinophils","%","1 – 6"],
       ["Basophils","%","0 – 1"],["RDW-CV","%",""],["MPV","fL",""] ] },
@@ -684,7 +688,7 @@
         if (s.kind === "pairs") return { title: s.title, kind: "pairs", items: s.items.map(i => ({ label: i.label, res: valueOf(results, s.sec, i.slug, "res") })) };
         return { title: s.title, kind: "table", simple: s.simple, cols: s.cols,
           comment: s.comment ? cbcCommentFor(results, s.sec) : "",
-          rows: s.rows.map(r => ({ label: r.label, res: valueOf(results, s.sec, r.slug, "res"),
+          rows: s.rows.map(r => ({ label: r.label, res: r.label === HB_LABEL ? hbPercentFrom(results) : valueOf(results, s.sec, r.slug, "res"),
             ref: valueOf(results, s.sec, r.slug, "ref", r.ref), unit: valueOf(results, s.sec, r.slug, "unit", r.unit) })) };
       }),
       tests: skeleton.map(s => s.title),
@@ -750,7 +754,7 @@
       } else {
         body = `<table class="entry-table"><thead><tr><th>${esc(s.cols[0])}</th><th>${esc(s.cols[1])}</th><th>${esc(s.cols[2])}</th><th>${esc(s.cols[3])}</th></tr></thead><tbody>` +
           s.rows.map(r => `<tr><td>${tx(r.label)}</td>
-            <td><input data-k="${s.sec}__${r.slug}__res" value="${esc(valueOf(results, s.sec, r.slug, "res"))}"></td>
+            ${r.label === HB_LABEL ? `<td><input data-k="${s.sec}__${r.slug}__res" value="${esc(hbPercentFrom(results))}" readonly></td>` : `<td><input data-k="${s.sec}__${r.slug}__res" value="${esc(valueOf(results, s.sec, r.slug, "res"))}"></td>`}
             <td><input data-k="${s.sec}__${r.slug}__ref" value="${esc(valueOf(results, s.sec, r.slug, "ref", r.ref))}"></td>
             <td><input data-k="${s.sec}__${r.slug}__unit" value="${esc(valueOf(results, s.sec, r.slug, "unit", r.unit))}"></td></tr>`).join("") + `</tbody></table>`;
       }
@@ -1599,7 +1603,7 @@
     if (!el.matches("input[data-k], select[data-k]")) return;
     e.preventDefault();
     const all = resultFields();
-    const list = all.filter(x => x.dataset.k.endsWith("__res") && !x.closest("[hidden]"));
+    const list = all.filter(x => x.dataset.k.endsWith("__res") && !x.closest("[hidden]") && !x.readOnly);
     let i = list.indexOf(el);
     if (i < 0) {
       /* on a reference or unit cell: continue from the result cell of the same row */
@@ -1631,8 +1635,14 @@
     flag.value = "1";
     ta.value = cbcComment(cbcFromDom());
   }
+  function updateHbPercent() {
+    const hgb = document.querySelector('#w-entry [data-k="cbc__HGB__res"]');
+    const hb = document.querySelector(`#w-entry [data-k="cbc__${slug(HB_LABEL)}__res"]`);
+    if (hgb && hb) hb.value = hbFrom(cbcNum(hgb.value));
+  }
   $("w-entry").addEventListener("input", e => {
     const k = e.target.dataset.k || "";
+    if (k === "cbc__HGB__res") updateHbPercent();
     if (k === "cbc__comment__res") {
       const flag = document.querySelector('#w-entry input[data-k="cbc__comment__auto"]');
       if (flag) flag.value = "0";
