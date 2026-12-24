@@ -231,6 +231,44 @@
     #cbc-edit { width:94vw; }
   }
   .entry-table input[readonly] { background:#f3f6fb; color:#1F3864; font-weight:700; }
+
+  /* ---------- pricing & payment ---------- */
+  .chip .cprice { margin-inline-start:auto; font-size:12px; font-weight:800; color:#8a6d00; background:#fbf3d4; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .chip.on .cprice { background:var(--navy); color:var(--gold-l); }
+  .subtests-box { margin:10px 0 6px; padding:10px 12px; border-radius:12px; background:#f7f9fd; border:1px dashed #b9c6dc; }
+  .subtests-title { font-size:13px; font-weight:800; color:var(--navy); margin-bottom:6px; }
+  .subtests-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .subchip { display:inline-flex; align-items:center; gap:5px; padding:6px 10px; border-radius:999px; border:1px solid #c5cdd9; background:#fff; color:var(--navy); font:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:all .18s; }
+  .subchip:hover { border-color:var(--gold); }
+  .subchip.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .subchip .sp { font-size:11.5px; color:#8a6d00; }
+  .subchip.on .sp { color:var(--gold-l); }
+  .sumbar .total-amt { font-size:16px; font-weight:800; color:var(--navy-d); background:#fff; border:1.5px solid var(--gold); padding:4px 12px; border-radius:999px; }
+  .bill-details { margin:8px 0 10px; padding:8px 12px; border-radius:12px; background:#f9fafc; border:1px solid #e3e7ef; font-size:13px; color:var(--ink); display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; }
+  .bill-items { display:flex; flex-wrap:wrap; gap:6px; flex:1 1 260px; }
+  .bill-item { background:#fff; border:1px solid #dde3ee; border-radius:8px; padding:2px 8px; font-weight:700; color:var(--navy); }
+  .bill-extra { display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--navy); white-space:nowrap; }
+  .bill-extra input { width:116px; margin:0; padding:6px 8px; direction:ltr; text-align:left; font-size:13px; }
+  .pay-alert { margin:12px 0; padding:14px 16px; border-radius:14px; border:2px solid var(--gold); background:linear-gradient(135deg,#fffdf5,#fff4cf); box-shadow:0 10px 24px rgba(201,162,39,.22); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; animation:pop .35s ease; }
+  .pay-alert-text { display:flex; flex-direction:column; gap:2px; }
+  .pay-alert-title { font-size:16px; font-weight:800; color:var(--navy-d); }
+  .pay-alert-sub { font-size:13.5px; color:#5b4a10; font-weight:700; }
+  .pay-alert-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn.pay-yes { background:linear-gradient(135deg,#1f6f3a,#2ea043); color:#fff; }
+  .btn.pay-no { background:linear-gradient(135deg,#b54708,#e07a16); color:#fff; }
+  .pay-status { margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pill.paid { background:#e7f7ee; color:#1f6f3a; border:1px solid #8fd1ab; }
+  .pill.unpaid { background:#fff3e6; color:#b54708; border:1px solid #f79009; }
+  .pill.pay-pending { background:#f3f6fb; color:var(--navy); border:1px solid #c5cdd9; }
+  .due-box { margin-top:12px; border:1.8px solid #b54708; border-radius:14px; background:linear-gradient(90deg,#fff6eb,#fffdf7,#fff6eb); padding:9px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; direction:rtl; break-inside:avoid; page-break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .due-box .due-label { font-family:"Cairo", Tahoma, Arial, sans-serif; font-weight:800; font-size:13.5px; color:#7a2e0e; }
+  .due-box .due-amt { font-family:"Cairo", Tahoma, Arial, sans-serif; font-weight:800; font-size:15.5px; color:#b54708; white-space:nowrap; }
+  #pay-modal { position:fixed; inset:0; background:rgba(20,39,70,.55); z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px; }
+  #pay-modal .pay-modal-card { width:min(460px, 100%); background:#fff; border-radius:18px; padding:22px; border-top:5px solid var(--gold); box-shadow:0 20px 50px rgba(0,0,0,.35); animation:pop .25s ease; text-align:center; }
+  #pay-modal h3 { margin:0 0 8px; font-size:20px; color:var(--navy-d); }
+  #pay-modal .pm-amt { display:inline-block; margin:8px 0 14px; padding:8px 18px; border-radius:999px; background:#fff6db; border:1.5px solid var(--gold); color:var(--navy-d); font-size:20px; font-weight:800; }
+  #pay-modal .pm-actions { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+  #pay-modal .pm-actions .btn { margin:0; width:100%; padding:11px 16px; font-size:15px; }
 </style>
 </head>
 <body>
@@ -286,7 +324,7 @@
     <div class="card">
       <div class="row">
         <input id="p-search" placeholder="بحث بالاسم أو الرقم التسلسلي" style="max-width:360px;margin:0;">
-        <select id="p-filter" style="max-width:200px;margin:0;"><option value="all">كل المرضى</option><option value="todo">لم تُطبع بعد</option><option value="done">تم طباعتها</option><option value="wa-yes">أُرسلت عبر واتساب</option><option value="wa-no">لم ترسل عبر واتساب</option></select>
+        <select id="p-filter" style="max-width:200px;margin:0;"><option value="all">كل المرضى</option><option value="todo">لم تُطبع بعد</option><option value="done">تم طباعتها</option><option value="unpaid">لم يدفع بعد</option><option value="paid">تم الدفع</option><option value="wa-yes">أُرسلت عبر واتساب</option><option value="wa-no">لم ترسل عبر واتساب</option></select>
         <button id="p-new" class="btn gold" type="button">+ مريض جديد</button>
       </div>
       <div id="p-list"></div>
@@ -300,11 +338,29 @@
       <div class="card">
         <h2 id="w-title"></h2>
         <div id="w-info" class="muted"></div>
+        <div id="w-pay-status" class="pay-status" hidden></div>
       </div>
       <div class="card">
         <h3>الفحوصات المطلوبة</h3>
         <div id="w-cats"></div>
+        <div id="w-subtests"></div>
         <div id="w-sum" class="sumbar"></div>
+        <div id="w-bill-details" class="bill-details">
+          <div id="w-bill-items" class="bill-items"><span class="muted">اختر الفحوصات ليُحسب المبلغ تلقائياً من قائمة الأسعار.</span></div>
+          <label class="bill-extra" title="مبلغ إضافي لفحوصات غير مدرجة في قائمة الأسعار أو خصم بالسالب">إضافي / خصم (ج):
+            <input id="w-extra" type="number" step="500" placeholder="0">
+          </label>
+        </div>
+        <div id="w-pay-alert" class="pay-alert" hidden>
+          <div class="pay-alert-text">
+            <div class="pay-alert-title">هل دفع المريض المبلغ؟</div>
+            <div id="w-pay-alert-amt" class="pay-alert-sub"></div>
+          </div>
+          <div class="pay-alert-actions">
+            <button id="w-pay-yes" class="btn pay-yes" type="button">✓ نعم، تم الدفع</button>
+            <button id="w-pay-no" class="btn pay-no" type="button">✕ لم يدفع (أضفه للطباعة)</button>
+          </div>
+        </div>
         <button id="w-save-tests" class="btn" type="button">حفظ الفحوصات المطلوبة</button>
         <div id="w-tests-msg" class="msg"></div>
         <details class="grp" style="margin-top:14px;">
@@ -314,6 +370,7 @@
               <div><label class="muted">اسم الفحص</label><input id="c-name" placeholder="مثال: Vitamin A"></div>
               <div><label class="muted">الوحدة</label><input id="c-unit" placeholder="مثال: µg/dL"></div>
               <div><label class="muted">القيمة المرجعية (اختياري)</label><input id="c-ref"></div>
+              <div><label class="muted">السعر (جنيه، اختياري)</label><input id="c-price" type="number" min="0" step="500" placeholder="مثال: 15000"></div>
               <div><label class="muted">القسم</label>
                 <select id="c-cat"></select></div>
             </div>
@@ -396,6 +453,19 @@
 </main>
 
 <div id="toast" class="toast"></div>
+<!-- Payment confirmation modal (shown before preview/print if still unanswered) -->
+<div id="pay-modal" hidden>
+  <div class="pay-modal-card">
+    <h3>هل دفع المريض المبلغ؟</h3>
+    <div id="pm-amt" class="pm-amt"></div>
+    <div class="muted">عند الضغط على «نعم» يختفي الإشعار ولا يُطبع المبلغ. وعند الضغط على «لم يدفع» يُضاف المبلغ في النتيجة المطبوعة.</div>
+    <div class="pm-actions">
+      <button id="pm-yes" class="btn pay-yes" type="button">✓ نعم، تم الدفع (طباعة بدون المبلغ)</button>
+      <button id="pm-no" class="btn pay-no" type="button">✕ لم يدفع (إضافة المبلغ للنتيجة المطبوعة)</button>
+      <button id="pm-cancel" class="btn light" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
 <!-- Prescription overlay -->
 <div id="rx-area" hidden>
   <div id="rx-pages"></div>
@@ -640,6 +710,78 @@
   ];
   const ROUTINE_KEYS = ["cbc", "esr", "malaria", "urine", "stool", "fbs", "rbs", "pp2", "hba1c"];
   let LIBRARY = [...BUILTIN];   // built-in panels + custom panels saved by the lab
+
+  /* ================= Test prices (from price-list.pdf, synced with Firestore `tests` when online) ================= */
+  const fmtMoney = n => Number(n || 0).toLocaleString("en-US") + " جنيه";
+  const parsePrice = v => { const d = String(v ?? "").replace(/[^\d]/g, ""); return d ? Number(d) : 0; };
+  const PANEL_PRICES = {
+    cbc: 15000, esr: 10000, malaria: 6000, typhoid: 12000, stool: 7000, urine: 6000,
+    fbs: 10000, rbs: 10000, pp2: 10000, hba1c: 30000, pregnancy: 8000
+  };
+  /* Multi-test panels whose individual tests are priced separately in price-list.pdf */
+  const SUBTEST_PRICES = {
+    kidney: [
+      { label: "Uric Acid", short: "حمض اليوريك (Uric Acid)", price: 10000 }
+    ],
+    hormones: [
+      { label: "FSH", short: "FSH", price: 40000 },
+      { label: "LH", short: "LH", price: 40000 },
+      { label: "Prolactin", short: "Prolactin", price: 40000 },
+      { label: "Estradiol", short: "Estradiol", price: 40000 },
+      { label: "Progesterone", short: "Progesterone", price: 40000 },
+      { label: "AMH", short: "AMH", price: 40000 }
+    ],
+    serology: [
+      { label: "Dengue (NS1 / IgM / IgG)", short: "فحص الضنك (Dengue)", price: 30000 },
+      { label: "Brucella (SAT)", short: "الحمى المالطية (Brucella)", price: 10000 },
+      { label: "ASO", short: "التهاب اللوزتين (ASO)", price: 10000 },
+      { label: "CRP", short: "بروتين الالتهاب (CRP)", price: 10000 },
+      { label: "H. pylori (Stool Ag)", short: "جرثومة المعدة (براز)", price: 10000 },
+      { label: "H. pylori (Blood Ab)", short: "جرثومة المعدة (دم)", price: 8000 }
+    ]
+  };
+  const subKey = (panelKey, label) => `${panelKey}__${slug(label)}`;
+  function panelPrice(key) {
+    if (PANEL_PRICES[key] > 0) return PANEL_PRICES[key];
+    const p = LIBRARY.find(x => x.key === key);
+    return p && Number(p.price) > 0 ? Number(p.price) : 0;
+  }
+  /* Update built-in prices if the lab edited them in the website's `tests` collection */
+  async function syncPricesFromSite() {
+    try {
+      const snap = await getDocs(collection(db, "tests"));
+      if (snap.empty) return;
+      snap.forEach(d => {
+        const t = d.data() || {};
+        const price = parsePrice(t.price);
+        if (!price) return;
+        const name = normAr(t.name || "");
+        const code = String(t.code || "").toUpperCase();
+        if (code === "CBC" || name.includes("تعداد الدم")) PANEL_PRICES.cbc = price;
+        else if (code === "ESR" || name.includes("معدل الترسيب")) PANEL_PRICES.esr = price;
+        else if (code.includes("BFFM") || name.includes("ملاريا")) PANEL_PRICES.malaria = price;
+        else if (code.includes("TYPHOID") || name.includes("تيفويد")) PANEL_PRICES.typhoid = price;
+        else if (code === "S.G" || name.includes("تحليل البراز")) PANEL_PRICES.stool = price;
+        else if (code === "U.G" || name.includes("تحليل البول")) PANEL_PRICES.urine = price;
+        else if (code.includes("RBS") || code.includes("FBS") || name === "فحص السكر") { PANEL_PRICES.fbs = PANEL_PRICES.rbs = PANEL_PRICES.pp2 = price; }
+        else if (code.includes("HBA1C") || name.includes("التراكمي")) PANEL_PRICES.hba1c = price;
+        else if (code.includes("HCG") || name.includes("فحص الحمل")) PANEL_PRICES.pregnancy = price;
+        else if (code === "U.A" || name.includes("اليوريك")) { const x = SUBTEST_PRICES.kidney.find(i => i.label === "Uric Acid"); if (x) x.price = price; }
+        else if (code.includes("DENGUE") || name.includes("الضنك")) { const x = SUBTEST_PRICES.serology.find(i => i.label.startsWith("Dengue")); if (x) x.price = price; }
+        else if (name.includes("المالطيه") || name.includes("brucella")) { const x = SUBTEST_PRICES.serology.find(i => i.label.startsWith("Brucella")); if (x) x.price = price; }
+        else if (code === "ASO" || name.includes("اللوزتين")) { const x = SUBTEST_PRICES.serology.find(i => i.label === "ASO"); if (x) x.price = price; }
+        else if (code === "CRP" || name.includes("بروتين الالتهاب")) { const x = SUBTEST_PRICES.serology.find(i => i.label === "CRP"); if (x) x.price = price; }
+        else if (name.includes("جرثومه المعده") && name.includes("براز")) { const x = SUBTEST_PRICES.serology.find(i => i.label.includes("Stool")); if (x) x.price = price; }
+        else if (name.includes("جرثومه المعده") && name.includes("دم")) { const x = SUBTEST_PRICES.serology.find(i => i.label.includes("Blood")); if (x) x.price = price; }
+        else if (code === "FSH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "FSH"); if (x) x.price = price; }
+        else if (code === "LH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "LH"); if (x) x.price = price; }
+        else if (code === "PROLACTIN") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Prolactin"); if (x) x.price = price; }
+        else if (code === "ESTRADIOL") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Estradiol"); if (x) x.price = price; }
+        else if (code === "PROGESTERONE") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Progesterone"); if (x) x.price = price; }
+        else if (code === "AMH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "AMH"); if (x) x.price = price; }
+      });
+    } catch (e) { /* keep PDF default prices */ }
+  }
   const panelOf = key => LIBRARY.find(p => p.key === key);
   const panelKind = p => p.kind || "table";
 
@@ -679,6 +821,8 @@
 
   /* The record: patient data and every value, kept with each print or archived copy */
   function buildSnapshot(patient, skeleton, results) {
+    const b = patient.billing || null;
+    const unpaid = b && b.status === "unpaid" && Number(b.total) > 0;
     return {
       patient: { id: patient.id, name: patient.name || "", age: patient.age || "", gender: patient.gender || "",
         address: patient.address || "", referredBy: patient.referredBy || "", date: patient.date || "" },
@@ -692,6 +836,8 @@
             ref: valueOf(results, s.sec, r.slug, "ref", r.ref), unit: valueOf(results, s.sec, r.slug, "unit", r.unit) })) };
       }),
       tests: skeleton.map(s => s.title),
+      billing: unpaid ? { status: "unpaid", total: Number(b.total), showOnPrint: true }
+        : (b ? { status: b.status, total: Number(b.total) || 0, showOnPrint: false } : null),
       createdAt: Date.now()
     };
   }
@@ -870,6 +1016,9 @@
     const [W, H] = pageSizeMm();
     const contentMm = W - 2 * MARGIN.side;
     const sections = snap.sections.map(s => sectionHtml(s)).filter(Boolean);
+    if (snap.billing && snap.billing.showOnPrint && Number(snap.billing.total) > 0) {
+      sections.push(`<div class="due-box"><span class="due-label">المبلغ المطلوب (لم يُدفع بعد):</span><span class="due-amt">${esc(fmtMoney(snap.billing.total))}</span></div>`);
+    }
     const headerP = await partCanvas(headerHtml(snap.patient, contentMm < 175), contentMm);
     const footerP = await partCanvas(footerHtml(), contentMm);
     const secP = [];
@@ -1334,12 +1483,13 @@
       const snap = await getDocs(collection(db, "labcatalog"));
       const custom = snap.docs.map(d => {
         const x = d.data();
-        return { key: d.id, title: x.title, cat: x.cat || "other", rows: (x.rows || []).map(r => [r.label, r.unit || "", r.ref || ""]) };
+        return { key: d.id, title: x.title, cat: x.cat || "other", price: Number(x.price) || 0, rows: (x.rows || []).map(r => [r.label, r.unit || "", r.ref || ""]) };
       });
       LIBRARY = [...BUILTIN, ...custom];
     } catch (e) {
       toast("المكتبة المحفوظة غير متاحة الآن، تعمل بالفحوصات الأساسية. " + explainError(e), "warn");
     }
+    await syncPricesFromSite();
     $("c-cat").innerHTML = CATS.map(c => `<option value="${c.key}">${c.title}</option>`).join("");
   }
 
@@ -1397,7 +1547,10 @@
     const f = $("p-filter").value;
     const list = patientsCache.filter(p =>
       (!q || String(p.id).toLowerCase().includes(q) || normAr(p.name).includes(q)) &&
-      (f === "all" || (f === "done" ? !!p.printedAt : f === "todo" ? !p.printedAt : f === "wa-yes" ? !!p.whatsappAt : f === "wa-no" ? !!p.printedAt && !p.whatsappAt : true)));
+      (f === "all" || (f === "done" ? !!p.printedAt : f === "todo" ? !p.printedAt
+        : f === "unpaid" ? (p.billing?.status === "unpaid" && Number(p.billing?.total) > 0)
+        : f === "paid" ? p.billing?.status === "paid"
+        : f === "wa-yes" ? !!p.whatsappAt : f === "wa-no" ? !!p.printedAt && !p.whatsappAt : true)));
     if (!list.length) { $("p-list").innerHTML = '<p class="muted">لا يوجد مرضى مطابقون.</p>'; return; }
     $("p-list").innerHTML = list.map(p => `
       <div class="row ${p.printedAt ? "is-done" : "is-todo"}">
@@ -1405,6 +1558,13 @@
           ${p.printedAt
             ? `<span class="pill done">✔ تم الطباعة</span><span class="muted">آخر طباعة: ${esc(new Date(p.printedAt).toLocaleDateString("ar-SD"))}</span>`
             : `<span class="pill todo">● لم تُطبع بعد</span>`}
+          ${p.billing && Number(p.billing.total) > 0
+            ? (p.billing.status === "paid"
+              ? `<span class="pill paid">✔ مدفوع · ${esc(fmtMoney(p.billing.total))}</span>`
+              : p.billing.status === "unpaid"
+                ? `<span class="pill unpaid">⚠ لم يدفع · ${esc(fmtMoney(p.billing.total))}</span>`
+                : `<span class="pill pay-pending">💰 بانتظار الدفع · ${esc(fmtMoney(p.billing.total))}</span>`)
+            : ""}
           ${p.printedAt ? (p.whatsappAt
             ? `<span class="pill wa-sent">✔ أُرسلت عبر واتساب</span><span class="muted">${esc(new Date(p.whatsappAt).toLocaleDateString("ar-SD"))}</span>`
             : `<span class="pill wa-todo">✖ لم ترسل عبر واتساب</span>`) : ""}
@@ -1500,7 +1660,10 @@
     const data = {
       name: f.name.value.trim(), age: f.age.value.trim(), gender: f.gender.value, address: f.address.value.trim(),
       referredBy: f.referredBy.value.trim(), date: f.date.value, phone: f.phone.value.trim(),
-      tests: old.tests || [], results: old.results || {}, createdAt: old.createdAt || Date.now()
+      tests: old.tests || [], results: old.results || {}, createdAt: old.createdAt || Date.now(),
+      ...(old.billing ? { billing: old.billing } : {}),
+      ...(old.printedAt ? { printedAt: old.printedAt } : {}),
+      ...(old.whatsappAt ? { whatsappAt: old.whatsappAt } : {})
     };
     patientsCache = patientsCache.filter(p => p.id !== id).concat([{ id, ...data }]);
     patientsCache.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -1513,6 +1676,30 @@
 
   /* ================= 2. Tests and results ================= */
   let currentPatient = null;
+  let currentSubTests = new Set();
+  let currentExtraFee = 0;
+  let currentPayStatus = "pending";
+  let currentLastBilledTotal = 0;
+  let forceAskPayment = false;
+
+  function loadBillingState(p) {
+    const b = p.billing || {};
+    currentSubTests = new Set(Array.isArray(b.subTests) ? b.subTests : []);
+    // Also detect any priced sub-test that already has a saved result value
+    const res = p.results || {};
+    Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => {
+      if (!(p.tests || []).includes(pk)) return;
+      list.forEach(st => {
+        const rk = `${pk}__${slug(st.label)}__res`;
+        if (res[rk] !== undefined && String(res[rk]).trim() !== "") currentSubTests.add(subKey(pk, st.label));
+      });
+    });
+    currentExtraFee = Number(b.manualExtra) || 0;
+    $("w-extra").value = currentExtraFee ? String(currentExtraFee) : "";
+    currentPayStatus = b.status || "pending";
+    currentLastBilledTotal = Number(b.total) || 0;
+    forceAskPayment = false;
+  }
 
   async function openWork(id) {
     if (!id) { $("w-empty").hidden = false; $("w-body").hidden = true; return; }
@@ -1522,6 +1709,7 @@
     $("w-empty").hidden = true; $("w-body").hidden = false;
     $("w-title").textContent = `${currentPatient.name} · ID: ${currentPatient.id}`;
     $("w-info").textContent = `التاريخ: ${fmtDate(currentPatient.date)}${currentPatient.age ? " · العمر: " + currentPatient.age : ""}${currentPatient.referredBy ? " · محال من: " + currentPatient.referredBy : ""}`;
+    loadBillingState(currentPatient);
     renderTestPicker();
     renderEntryForPatient();
   }
@@ -1536,9 +1724,12 @@
       (byCat[cat] || byCat.other).push(p);
       if (ROUTINE_KEYS.includes(p.key) && cat !== "routine") byCat.routine.push(p);
     });
-    const chip = p => `<label class="chip ${picked.has(p.key) ? "on" : ""}" data-key="${esc(p.key)}">
+    const chip = p => {
+      const pr = panelPrice(p.key);
+      return `<label class="chip ${picked.has(p.key) ? "on" : ""}" data-key="${esc(p.key)}">
         <input type="checkbox" name="wt" value="${esc(p.key)}" ${picked.has(p.key) ? "checked" : ""} hidden>
-        <span class="dot"></span><span>${tx(p.title)}</span></label>`;
+        <span class="dot"></span><span>${tx(p.title)}</span>${pr > 0 ? `<span class="cprice">${pr.toLocaleString("en-US")} ج</span>` : ""}</label>`;
+    };
     const tabs = CATS.map((c, i) => `<button type="button" data-cat="${c.key}" class="${i === 0 ? "active" : ""}">${c.icon} ${c.title}<span class="cnt">${byCat[c.key].length}</span></button>`).join("");
     const panels = CATS.map((c, i) => `<div class="panel" data-panel="${c.key}" ${i === 0 ? "" : "hidden"}>
         ${c.key === "routine" ? `<div class="row" style="border:0;padding:4px 0 10px;"><span class="muted">الفحوصات الروتينية الأكثر طلباً في متناول اليد.</span><button type="button" class="btn gold small" id="w-routine-all">تحديد كل الروتين</button></div>` : ""}
@@ -1555,11 +1746,11 @@
       setTest(l.dataset.key, !l.querySelector("input").checked);
     }));
     $("w-routine-all")?.addEventListener("click", () => ROUTINE_KEYS.forEach(k => setTest(k, true)));
-    syncChips(); updateSummary();
+    syncChips(); updateSummary(false);
   }
   function setTest(key, on) {
     document.querySelectorAll('#w-cats input[name="wt"]').forEach(cb => { if (cb.value === key) cb.checked = on; });
-    syncChips(); updateSummary();
+    syncChips(); updateSummary(true);
   }
   function syncChips() {
     document.querySelectorAll("#w-cats label.chip").forEach(l => {
@@ -1569,9 +1760,105 @@
   function selectedKeys() {
     return [...new Set([...document.querySelectorAll('#w-cats input[name="wt"]:checked')].map(c => c.value))];
   }
-  function updateSummary() {
-    $("w-sum").innerHTML = `<span>عدد الفحوصات المختارة: ${selectedKeys().length}</span>`;
+  function computeBilling(keys = selectedKeys()) {
+    const items = [];
+    keys.forEach(k => {
+      const p = panelOf(k);
+      const pr = panelPrice(k);
+      if (pr > 0) items.push({ label: p ? p.title : k, price: pr });
+      else if (SUBTEST_PRICES[k]) {
+        SUBTEST_PRICES[k].forEach(st => {
+          if (currentSubTests.has(subKey(k, st.label))) items.push({ label: st.short, price: st.price });
+        });
+      }
+    });
+    if (currentExtraFee !== 0) {
+      items.push({ label: currentExtraFee > 0 ? "إضافة / فحوصات أخرى" : "خصم", price: currentExtraFee });
+    }
+    const total = Math.max(0, items.reduce((s, it) => s + Number(it.price || 0), 0));
+    return { items, total };
   }
+  function buildBillingObj(statusOverride) {
+    const { items, total } = computeBilling();
+    const status = total <= 0 ? "pending" : (statusOverride || currentPayStatus);
+    return {
+      total, status, subTests: [...currentSubTests], manualExtra: currentExtraFee, items, updatedAt: Date.now(),
+      ...(status === "paid" ? { paidAt: Date.now() } : {})
+    };
+  }
+  function renderSubtestPicker(keys) {
+    const active = keys.filter(k => SUBTEST_PRICES[k]);
+    if (!active.length) { $("w-subtests").innerHTML = ""; return; }
+    $("w-subtests").innerHTML = active.map(pk => {
+      const p = panelOf(pk);
+      const chips = SUBTEST_PRICES[pk].map(st => {
+        const sk = subKey(pk, st.label);
+        const on = currentSubTests.has(sk);
+        return `<button type="button" class="subchip ${on ? "on" : ""}" data-sub="${esc(sk)}">${esc(st.short)} <span class="sp">${st.price.toLocaleString("en-US")} ج</span></button>`;
+      }).join("");
+      return `<div class="subtests-box"><div class="subtests-title">حدد الفحوصات الفرعية المطلوبة لحساب السعر تلقائياً (${esc(p ? p.title : pk)}):</div><div class="subtests-chips">${chips}</div></div>`;
+    }).join("");
+    document.querySelectorAll("#w-subtests [data-sub]").forEach(btn => btn.addEventListener("click", () => {
+      const sk = btn.dataset.sub;
+      if (currentSubTests.has(sk)) currentSubTests.delete(sk);
+      else currentSubTests.add(sk);
+      updateSummary(true);
+    }));
+  }
+  function renderPayStatusBar(total) {
+    const el = $("w-pay-status");
+    if (!currentPatient || total <= 0) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    if (currentPayStatus === "paid") {
+      el.innerHTML = `<span class="pill paid">✔ تم الدفع · ${esc(fmtMoney(total))}</span><button id="w-pay-change" class="btn light small" type="button">تغيير حالة الدفع</button>`;
+      $("w-pay-change").addEventListener("click", () => { forceAskPayment = true; updateSummary(false); $("w-pay-alert").scrollIntoView({ behavior: "smooth", block: "center" }); });
+    } else if (currentPayStatus === "unpaid") {
+      el.innerHTML = `<span class="pill unpaid">⚠ لم يدفع — سيُضاف ${esc(fmtMoney(total))} للنتيجة المطبوعة</span><button id="w-pay-mark-paid" class="btn pay-yes small" type="button">✓ تم الدفع الآن</button>`;
+      $("w-pay-mark-paid").addEventListener("click", () => savePaymentStatus("paid"));
+    } else {
+      el.innerHTML = `<span class="pill pay-pending">💰 بانتظار تأكيد الدفع · ${esc(fmtMoney(total))}</span>`;
+    }
+  }
+  function updateSummary(checkChange = true) {
+    const keys = selectedKeys();
+    renderSubtestPicker(keys);
+    const { items, total } = computeBilling(keys);
+    $("w-sum").innerHTML = `<span>عدد الفحوصات المختارة: ${keys.length}</span>` +
+      (total > 0 ? `<span class="total-amt">المجموع التلقائي: ${esc(fmtMoney(total))}</span>` : `<span class="muted">المجموع: 0 جنيه</span>`);
+    $("w-bill-items").innerHTML = items.length
+      ? items.map(it => `<span class="bill-item">${esc(it.label)}: ${it.price.toLocaleString("en-US")} ج</span>`).join("")
+      : `<span class="muted">لا توجد فحوصات مسعّرة محددة حالياً (يمكن إضافة مبلغ إضافي يدوياً).</span>`;
+    if (checkChange && total !== currentLastBilledTotal) {
+      currentPayStatus = "pending";
+      currentLastBilledTotal = total;
+      forceAskPayment = false;
+    } else if (!checkChange && !currentPatient?.billing && currentLastBilledTotal === 0 && total > 0) {
+      currentLastBilledTotal = total;
+    }
+    const showAlert = total > 0 && (currentPayStatus === "pending" || forceAskPayment);
+    $("w-pay-alert").hidden = !showAlert;
+    if (showAlert) $("w-pay-alert-amt").textContent = `المبلغ الإجمالي: ${fmtMoney(total)} — عند الضغط على «لم يدفع» سيُضاف المبلغ في النتيجة المطبوعة.`;
+    renderPayStatusBar(total);
+  }
+  function savePaymentStatus(status) {
+    if (!currentPatient) return;
+    const billing = buildBillingObj(status);
+    currentPayStatus = billing.status;
+    currentLastBilledTotal = billing.total;
+    forceAskPayment = false;
+    currentPatient.billing = billing;
+    patchLocal(currentPatient.id, { billing });
+    updateSummary(false);
+    renderPatients();
+    commit(updateDoc(doc(db, "patients", currentPatient.id), { billing }),
+      status === "paid" ? "تم تأكيد الدفع" : "تم التسجيل: لم يدفع (سيُضاف للطباعة)");
+  }
+  $("w-extra").addEventListener("input", () => {
+    currentExtraFee = Number($("w-extra").value) || 0;
+    updateSummary(true);
+  });
+  $("w-pay-yes").addEventListener("click", () => savePaymentStatus("paid"));
+  $("w-pay-no").addEventListener("click", () => savePaymentStatus("unpaid"));
 
   function renderEntryForPatient() {
     $("w-entry").innerHTML = renderEntry(buildSkeleton(currentPatient.tests || []), currentPatient.results || {});
@@ -1649,6 +1936,15 @@
       return;
     }
     if (/^cbc__.+__res$/.test(k)) refreshCbcComment(false);
+    // Auto-detect priced sub-tests (hormones, serology, uric acid) when a result is typed
+    const m = /^([a-z0-9_]+?)__(.+)__res$/.exec(k);
+    if (m && SUBTEST_PRICES[m[1]] && e.target.value.trim() !== "") {
+      const sk = `${m[1]}__${m[2]}`;
+      if (SUBTEST_PRICES[m[1]].some(st => subKey(m[1], st.label) === sk) && !currentSubTests.has(sk)) {
+        currentSubTests.add(sk);
+        updateSummary(true);
+      }
+    }
   });
   $("w-entry").addEventListener("click", e => {
     if (e.target.matches("[data-regen]")) refreshCbcComment(true);
@@ -1669,32 +1965,45 @@
   $("w-save-tests").addEventListener("click", () => {
     const keys = selectedKeys();
     currentPatient.tests = keys;
-    patchLocal(currentPatient.id, { tests: keys });
+    const billing = buildBillingObj();
+    currentPatient.billing = billing;
+    currentLastBilledTotal = billing.total;
+    patchLocal(currentPatient.id, { tests: keys, billing });
     renderEntryForPatient();
-    commit(updateDoc(doc(db, "patients", currentPatient.id), { tests: keys }), "تم حفظ الفحوصات المطلوبة");
+    updateSummary(false);
+    renderPatients();
+    commit(updateDoc(doc(db, "patients", currentPatient.id), { tests: keys, billing }), "تم حفظ الفحوصات المطلوبة");
+    if (billing.total > 0 && billing.status === "pending") {
+      $("w-pay-alert").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
   });
 
   /* Add a test that is not in the library: saved for all future use */
   $("c-save").addEventListener("click", () => {
     const name = $("c-name").value.trim(), unit = $("c-unit").value.trim(), ref = $("c-ref").value.trim();
+    const price = Number($("c-price").value) || 0;
     if (!name) { toast("اكتب اسم الفحص أولاً.", "warn"); return; }
     const key = "custom_" + Date.now();
     const cat = $("c-cat").value;
-    LIBRARY.push({ key, title: name, cat, rows: [[name, unit, ref]] });
-    commit(setDoc(doc(db, "labcatalog", key), { title: name, cat, rows: [{ label: name, unit, ref }] }), "تمت إضافة الفحص إلى المكتبة");
-    $("c-name").value = ""; $("c-unit").value = ""; $("c-ref").value = "";
+    LIBRARY.push({ key, title: name, cat, price, rows: [[name, unit, ref]] });
+    commit(setDoc(doc(db, "labcatalog", key), { title: name, cat, price, rows: [{ label: name, unit, ref }] }), "تمت إضافة الفحص إلى المكتبة");
+    $("c-name").value = ""; $("c-unit").value = ""; $("c-ref").value = ""; $("c-price").value = "";
     renderTestPicker();
   });
 
   $("w-save-results").addEventListener("click", () => {
     const results = { ...(currentPatient.results || {}), ...collectEntry() };
     currentPatient.results = results;
-    patchLocal(currentPatient.id, { results });
-    commit(updateDoc(doc(db, "patients", currentPatient.id), { results }), "تم حفظ النتائج");
+    const billing = buildBillingObj();
+    currentPatient.billing = billing;
+    patchLocal(currentPatient.id, { results, billing });
+    renderPatients();
+    commit(updateDoc(doc(db, "patients", currentPatient.id), { results, billing }), "تم حفظ النتائج");
   });
 
   function currentSnapshot() {
     const results = { ...(currentPatient.results || {}), ...collectEntry() };
+    currentPatient.billing = buildBillingObj();
     const skel = buildSkeleton(currentPatient.tests || []);
     const miss = missingRequired(skel, results);
     if (miss.length) throw new Error("missing:" + miss.join("، "));
@@ -1709,11 +2018,31 @@
       toast(e.message.startsWith("missing:") ? explain(e) : "تعذّر الحفظ: " + explainError(e), "bad");
     }
   });
+  function proceedPreview() {
+    try { openPreview(currentSnapshot()); } catch (e) { flash("w-msg", false, explain(e)); }
+  }
   $("w-preview").addEventListener("click", () => {
     if (!currentPatient) return;
     if (!(currentPatient.tests || []).length) { flash("w-msg", false, "احفظ اختيار فحص واحد على الأقل قبل المعاينة."); return; }
-    try { openPreview(currentSnapshot()); } catch (e) { flash("w-msg", false, explain(e)); }
+    const b = buildBillingObj();
+    if (b.total > 0 && currentPayStatus === "pending") {
+      $("pm-amt").textContent = fmtMoney(b.total);
+      $("pay-modal").hidden = false;
+      return;
+    }
+    proceedPreview();
   });
+  $("pm-yes").addEventListener("click", () => {
+    $("pay-modal").hidden = true;
+    savePaymentStatus("paid");
+    proceedPreview();
+  });
+  $("pm-no").addEventListener("click", () => {
+    $("pay-modal").hidden = true;
+    savePaymentStatus("unpaid");
+    proceedPreview();
+  });
+  $("pm-cancel").addEventListener("click", () => { $("pay-modal").hidden = true; });
 
   /* ================= 3. Archive (grouped by year, month and day) ================= */
   let archiveCache = [];
