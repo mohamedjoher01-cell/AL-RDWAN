@@ -260,9 +260,7 @@
   .pill.paid { background:#e7f7ee; color:#1f6f3a; border:1px solid #8fd1ab; }
   .pill.unpaid { background:#fff3e6; color:#b54708; border:1px solid #f79009; }
   .pill.pay-pending { background:#f3f6fb; color:var(--navy); border:1px solid #c5cdd9; }
-  .due-box { margin-top:12px; border:1.8px solid #b54708; border-radius:14px; background:linear-gradient(90deg,#fff6eb,#fffdf7,#fff6eb); padding:9px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; direction:rtl; break-inside:avoid; page-break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .due-box .due-label { font-family:"Cairo", Tahoma, Arial, sans-serif; font-weight:800; font-size:13.5px; color:#7a2e0e; }
-  .due-box .due-amt { font-family:"Cairo", Tahoma, Arial, sans-serif; font-weight:800; font-size:15.5px; color:#b54708; white-space:nowrap; }
+  .due-top { text-align:right; direction:rtl; font-family:"Cairo", Tahoma, Arial, sans-serif; font-size:8.5px; font-weight:600; color:#8b95a5; line-height:1.2; margin:0 6px 2px; }
   #pay-modal { position:fixed; inset:0; background:rgba(20,39,70,.55); z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px; }
   #pay-modal .pay-modal-card { width:min(460px, 100%); background:#fff; border-radius:18px; padding:22px; border-top:5px solid var(--gold); box-shadow:0 20px 50px rgba(0,0,0,.35); animation:pop .25s ease; text-align:center; }
   #pay-modal h3 { margin:0 0 8px; font-size:20px; color:var(--navy-d); }
@@ -964,8 +962,10 @@
     return "";
   }
 
-  function headerHtml(p, narrow) {
-    return `<div class="export-part">
+  function headerHtml(p, narrow, billing) {
+    const dueTop = billing && billing.showOnPrint && Number(billing.total) > 0
+      ? `<div class="due-top">المبلغ المطلوب: ${esc(fmtMoney(billing.total))}</div>` : "";
+    return `<div class="export-part">${dueTop}
       <div class="lh-band${narrow ? " compact" : ""}">
         <table class="lh"><tr>
           <td class="en"><b>Al- Ridwan Medical Analysis Lab</b><br><b>Dr. Asma Bashir Ahmed Ismail</b><br><small>B.Sc. Omdurman Islamic University<br>Neelain University Master of Laboratory Science</small></td>
@@ -1016,10 +1016,7 @@
     const [W, H] = pageSizeMm();
     const contentMm = W - 2 * MARGIN.side;
     const sections = snap.sections.map(s => sectionHtml(s)).filter(Boolean);
-    if (snap.billing && snap.billing.showOnPrint && Number(snap.billing.total) > 0) {
-      sections.push(`<div class="due-box"><span class="due-label">المبلغ المطلوب (لم يُدفع بعد):</span><span class="due-amt">${esc(fmtMoney(snap.billing.total))}</span></div>`);
-    }
-    const headerP = await partCanvas(headerHtml(snap.patient, contentMm < 175), contentMm);
+    const headerP = await partCanvas(headerHtml(snap.patient, contentMm < 175, snap.billing), contentMm);
     const footerP = await partCanvas(footerHtml(), contentMm);
     const secP = [];
     for (const h of sections) secP.push(await partCanvas(`<div class="export-part">${h}</div>`, contentMm));
