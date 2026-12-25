@@ -775,7 +775,7 @@
   const subKey = (panelKey, label) => `${panelKey}__${slug(label)}`;
   const DEFAULT_PANEL_PRICES = { ...PANEL_PRICES };
   const DEFAULT_SUBTEST_PRICES = Object.fromEntries(Object.entries(SUBTEST_PRICES).map(([k, arr]) => [k, arr.map(x => ({ ...x }))]));
-  const PRICES_DOC_ID = "__prices__";
+  const PRICES_DOC_ID = "radwan_prices";
   const PRICES_LS_KEY = "lab_prices_override_v1";
   const siteTestDocs = {};
   const PANEL_AR = {
@@ -2274,7 +2274,7 @@
         changedCustom.push({ key: k, price: v });
       }
     });
-    const payload = { panels: panelsOut, subtests: subOut, updatedAt: Date.now() };
+    const payload = { title: "Lab Prices Config", cat: "other", rows: [], panels: panelsOut, subtests: subOut, updatedAt: Date.now() };
     try { localStorage.setItem(PRICES_LS_KEY, JSON.stringify({ panels: panelsOut, subtests: subOut })); } catch (e) {}
     commit(setDoc(doc(db, "labcatalog", PRICES_DOC_ID), payload), "تم حفظ الأسعار");
     changedCustom.forEach(c => updateDoc(doc(db, "labcatalog", c.key), { price: c.price }).catch(() => {}));
