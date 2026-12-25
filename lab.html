@@ -270,6 +270,17 @@
   #pay-modal .pm-amt { display:inline-block; margin:8px 0 14px; padding:8px 18px; border-radius:999px; background:#fff6db; border:1.5px solid var(--gold); color:var(--navy-d); font-size:20px; font-weight:800; }
   #pay-modal .pm-actions { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
   #pay-modal .pm-actions .btn { margin:0; width:100%; padding:11px 16px; font-size:15px; }
+  .price-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px; margin-top:8px; }
+  .price-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #dde3ee; border-radius:12px; background:#fff; }
+  .price-item:hover { border-color:var(--gold); }
+  .price-item .pi-name { font-weight:700; color:var(--navy); font-size:14px; line-height:1.35; }
+  .price-item .pi-sub { font-size:12px; color:var(--muted); font-weight:600; }
+  .price-item .pi-inp { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+  .price-item input { width:112px; margin:0; padding:7px 9px; direction:ltr; text-align:left; font-weight:700; }
+  .price-item .pi-cur { font-size:12px; color:var(--muted); font-weight:700; }
+  .price-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .price-toolbar input { max-width:340px; margin:0; }
+  .price-bar-sticky { position:sticky; bottom:12px; z-index:20; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px; margin-top:14px; border-radius:14px; background:rgba(255,255,255,.97); border:1.5px solid var(--gold); box-shadow:0 10px 26px rgba(20,39,70,.16); }
 </style>
 </head>
 <body>
@@ -299,6 +310,7 @@
     <button type="button" data-tab="work">2. الفحوصات والنتائج</button>
     <button type="button" data-tab="archive">3. الأرشيف والنتائج المحفوظة</button>
     <button type="button" data-tab="rx">4. الروشتات</button>
+    <button type="button" data-tab="prices">5. الأسعار</button>
   </nav>
 
   <!-- 1. Patients -->
@@ -449,6 +461,25 @@
         <span class="muted">مرتبة حسب السنة ← الشهر ← اليوم. كل نتيجة محفوظة أو مطبوعة تبقى هنا.</span>
       </div>
       <div id="r-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. Prices -->
+  <section id="tab-prices" class="panel" hidden>
+    <div class="card">
+      <h2>أسعار الفحوصات</h2>
+      <div class="muted" style="margin-bottom:12px;">عدّل أسعار الفحوصات بالجنيه السوداني ثم اضغط «حفظ الأسعار». تُحدَّث الأسعار فوراً على هذا الجهاز وجميع الأجهزة الأخرى المتصلة.</div>
+      <div class="price-toolbar">
+        <input id="pr-search" placeholder="بحث باسم الفحص...">
+        <div>
+          <button id="pr-reset" class="btn light small" type="button">استعادة أسعار الـ PDF الافتراضية</button>
+        </div>
+      </div>
+      <div id="pr-list"></div>
+      <div class="price-bar-sticky">
+        <div id="pr-msg" class="msg" style="margin:0;"></div>
+        <button id="pr-save" class="btn gold" type="button">حفظ الأسعار</button>
+      </div>
     </div>
   </section>
 </main>
@@ -742,10 +773,53 @@
     ]
   };
   const subKey = (panelKey, label) => `${panelKey}__${slug(label)}`;
+  const DEFAULT_PANEL_PRICES = { ...PANEL_PRICES };
+  const DEFAULT_SUBTEST_PRICES = Object.fromEntries(Object.entries(SUBTEST_PRICES).map(([k, arr]) => [k, arr.map(x => ({ ...x }))]));
+  const PRICES_DOC_ID = "__prices__";
+  const PRICES_LS_KEY = "lab_prices_override_v1";
+  const siteTestDocs = {};
+  const PANEL_AR = {
+    cbc: "تعداد الدم الكامل", esr: "معدل الترسيب", malaria: "فحص الملاريا", typhoid: "فحص التيفويد (ICT)",
+    stool: "تحليل البراز", urine: "تحليل البول", fbs: "فحص السكر الصائم", rbs: "فحص السكر العشوائي",
+    pp2: "فحص السكر بعد الأكل", hba1c: "السكر التراكمي", pregnancy: "فحص الحمل"
+  };
   function panelPrice(key) {
     if (PANEL_PRICES[key] > 0) return PANEL_PRICES[key];
     const p = LIBRARY.find(x => x.key === key);
     return p && Number(p.price) > 0 ? Number(p.price) : 0;
+  }
+  function applySavedPriceData(data) {
+    if (!data || typeof data !== "object") return;
+    if (data.panels && typeof data.panels === "object") {
+      Object.entries(data.panels).forEach(([k, v]) => {
+        const n = Number(v);
+        if (Number.isFinite(n) && n >= 0) PANEL_PRICES[k] = n;
+      });
+    }
+    if (data.subtests && typeof data.subtests === "object") {
+      Object.entries(data.subtests).forEach(([sk, v]) => {
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0) return;
+        Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => {
+          const hit = list.find(i => subKey(pk, i.label) === sk);
+          if (hit) hit.price = n;
+        });
+      });
+    }
+  }
+  async function loadSavedPrices() {
+    try {
+      const cached = localStorage.getItem(PRICES_LS_KEY);
+      if (cached) applySavedPriceData(JSON.parse(cached));
+    } catch (e) {}
+    try {
+      const snap = await getDoc(doc(db, "labcatalog", PRICES_DOC_ID));
+      if (snap.exists()) {
+        const d = snap.data();
+        applySavedPriceData(d);
+        try { localStorage.setItem(PRICES_LS_KEY, JSON.stringify({ panels: d.panels || {}, subtests: d.subtests || {} })); } catch (e) {}
+      }
+    } catch (e) { /* keep cached/default prices */ }
   }
   /* Update built-in prices if the lab edited them in the website's `tests` collection */
   async function syncPricesFromSite() {
@@ -758,28 +832,28 @@
         if (!price) return;
         const name = normAr(t.name || "");
         const code = String(t.code || "").toUpperCase();
-        if (code === "CBC" || name.includes("تعداد الدم")) PANEL_PRICES.cbc = price;
-        else if (code === "ESR" || name.includes("معدل الترسيب")) PANEL_PRICES.esr = price;
-        else if (code.includes("BFFM") || name.includes("ملاريا")) PANEL_PRICES.malaria = price;
-        else if (code.includes("TYPHOID") || name.includes("تيفويد")) PANEL_PRICES.typhoid = price;
-        else if (code === "S.G" || name.includes("تحليل البراز")) PANEL_PRICES.stool = price;
-        else if (code === "U.G" || name.includes("تحليل البول")) PANEL_PRICES.urine = price;
-        else if (code.includes("RBS") || code.includes("FBS") || name === "فحص السكر") { PANEL_PRICES.fbs = PANEL_PRICES.rbs = PANEL_PRICES.pp2 = price; }
-        else if (code.includes("HBA1C") || name.includes("التراكمي")) PANEL_PRICES.hba1c = price;
-        else if (code.includes("HCG") || name.includes("فحص الحمل")) PANEL_PRICES.pregnancy = price;
-        else if (code === "U.A" || name.includes("اليوريك")) { const x = SUBTEST_PRICES.kidney.find(i => i.label === "Uric Acid"); if (x) x.price = price; }
-        else if (code.includes("DENGUE") || name.includes("الضنك")) { const x = SUBTEST_PRICES.serology.find(i => i.label.startsWith("Dengue")); if (x) x.price = price; }
-        else if (name.includes("المالطيه") || name.includes("brucella")) { const x = SUBTEST_PRICES.serology.find(i => i.label.startsWith("Brucella")); if (x) x.price = price; }
-        else if (code === "ASO" || name.includes("اللوزتين")) { const x = SUBTEST_PRICES.serology.find(i => i.label === "ASO"); if (x) x.price = price; }
-        else if (code === "CRP" || name.includes("بروتين الالتهاب")) { const x = SUBTEST_PRICES.serology.find(i => i.label === "CRP"); if (x) x.price = price; }
-        else if (name.includes("جرثومه المعده") && name.includes("براز")) { const x = SUBTEST_PRICES.serology.find(i => i.label.includes("Stool")); if (x) x.price = price; }
-        else if (name.includes("جرثومه المعده") && name.includes("دم")) { const x = SUBTEST_PRICES.serology.find(i => i.label.includes("Blood")); if (x) x.price = price; }
-        else if (code === "FSH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "FSH"); if (x) x.price = price; }
-        else if (code === "LH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "LH"); if (x) x.price = price; }
-        else if (code === "PROLACTIN") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Prolactin"); if (x) x.price = price; }
-        else if (code === "ESTRADIOL") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Estradiol"); if (x) x.price = price; }
-        else if (code === "PROGESTERONE") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Progesterone"); if (x) x.price = price; }
-        else if (code === "AMH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "AMH"); if (x) x.price = price; }
+        if (code === "CBC" || name.includes("تعداد الدم")) { PANEL_PRICES.cbc = price; siteTestDocs.cbc = d.id; }
+        else if (code === "ESR" || name.includes("معدل الترسيب")) { PANEL_PRICES.esr = price; siteTestDocs.esr = d.id; }
+        else if (code.includes("BFFM") || name.includes("ملاريا")) { PANEL_PRICES.malaria = price; siteTestDocs.malaria = d.id; }
+        else if (code.includes("TYPHOID") || name.includes("تيفويد")) { PANEL_PRICES.typhoid = price; siteTestDocs.typhoid = d.id; }
+        else if (code === "S.G" || name.includes("تحليل البراز")) { PANEL_PRICES.stool = price; siteTestDocs.stool = d.id; }
+        else if (code === "U.G" || name.includes("تحليل البول")) { PANEL_PRICES.urine = price; siteTestDocs.urine = d.id; }
+        else if (code.includes("RBS") || code.includes("FBS") || name === "فحص السكر") { PANEL_PRICES.fbs = PANEL_PRICES.rbs = PANEL_PRICES.pp2 = price; siteTestDocs.rbs = d.id; }
+        else if (code.includes("HBA1C") || name.includes("التراكمي")) { PANEL_PRICES.hba1c = price; siteTestDocs.hba1c = d.id; }
+        else if (code.includes("HCG") || name.includes("فحص الحمل")) { PANEL_PRICES.pregnancy = price; siteTestDocs.pregnancy = d.id; }
+        else if (code === "U.A" || name.includes("اليوريك")) { const x = SUBTEST_PRICES.kidney.find(i => i.label === "Uric Acid"); if (x) { x.price = price; siteTestDocs[subKey("kidney", x.label)] = d.id; } }
+        else if (code.includes("DENGUE") || name.includes("الضنك")) { const x = SUBTEST_PRICES.serology.find(i => i.label.startsWith("Dengue")); if (x) { x.price = price; siteTestDocs[subKey("serology", x.label)] = d.id; } }
+        else if (name.includes("المالطيه") || name.includes("brucella")) { const x = SUBTEST_PRICES.serology.find(i => i.label.startsWith("Brucella")); if (x) { x.price = price; siteTestDocs[subKey("serology", x.label)] = d.id; } }
+        else if (code === "ASO" || name.includes("اللوزتين")) { const x = SUBTEST_PRICES.serology.find(i => i.label === "ASO"); if (x) { x.price = price; siteTestDocs[subKey("serology", x.label)] = d.id; } }
+        else if (code === "CRP" || name.includes("بروتين الالتهاب")) { const x = SUBTEST_PRICES.serology.find(i => i.label === "CRP"); if (x) { x.price = price; siteTestDocs[subKey("serology", x.label)] = d.id; } }
+        else if (name.includes("جرثومه المعده") && name.includes("براز")) { const x = SUBTEST_PRICES.serology.find(i => i.label.includes("Stool")); if (x) { x.price = price; siteTestDocs[subKey("serology", x.label)] = d.id; } }
+        else if (name.includes("جرثومه المعده") && name.includes("دم")) { const x = SUBTEST_PRICES.serology.find(i => i.label.includes("Blood")); if (x) { x.price = price; siteTestDocs[subKey("serology", x.label)] = d.id; } }
+        else if (code === "FSH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "FSH"); if (x) { x.price = price; siteTestDocs[subKey("hormones", x.label)] = d.id; } }
+        else if (code === "LH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "LH"); if (x) { x.price = price; siteTestDocs[subKey("hormones", x.label)] = d.id; } }
+        else if (code === "PROLACTIN") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Prolactin"); if (x) { x.price = price; siteTestDocs[subKey("hormones", x.label)] = d.id; } }
+        else if (code === "ESTRADIOL") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Estradiol"); if (x) { x.price = price; siteTestDocs[subKey("hormones", x.label)] = d.id; } }
+        else if (code === "PROGESTERONE") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "Progesterone"); if (x) { x.price = price; siteTestDocs[subKey("hormones", x.label)] = d.id; } }
+        else if (code === "AMH") { const x = SUBTEST_PRICES.hormones.find(i => i.label === "AMH"); if (x) { x.price = price; siteTestDocs[subKey("hormones", x.label)] = d.id; } }
       });
     } catch (e) { /* keep PDF default prices */ }
   }
@@ -1481,7 +1555,7 @@
     LIBRARY = [...BUILTIN];
     try {
       const snap = await getDocs(collection(db, "labcatalog"));
-      const custom = snap.docs.map(d => {
+      const custom = snap.docs.filter(d => d.id !== PRICES_DOC_ID).map(d => {
         const x = d.data();
         return { key: d.id, title: x.title, cat: x.cat || "other", price: Number(x.price) || 0, rows: (x.rows || []).map(r => [r.label, r.unit || "", r.ref || ""]) };
       });
@@ -1490,6 +1564,7 @@
       toast("المكتبة المحفوظة غير متاحة الآن، تعمل بالفحوصات الأساسية. " + explainError(e), "warn");
     }
     await syncPricesFromSite();
+    await loadSavedPrices();
     $("c-cat").innerHTML = CATS.map(c => `<option value="${c.key}">${c.title}</option>`).join("");
   }
 
@@ -1501,9 +1576,11 @@
     $("tab-work").hidden = name !== "work";
     $("tab-archive").hidden = name !== "archive";
     $("tab-rx").hidden = name !== "rx";
+    $("tab-prices").hidden = name !== "prices";
     if (name === "rx") openRx();
     if (name === "archive") loadArchive();
     if (name === "work") openWork(currentPatientId);
+    if (name === "prices") renderPricesTab();
   }
 
   /* ================= 1. Patients ================= */
@@ -2116,6 +2193,113 @@
     }));
   }
   $("r-search").addEventListener("input", renderArchive);
+
+  /* ================= 5. Prices management ================= */
+  function priceRowHtml(attr, id, title, subtitle, value) {
+    return `<div class="price-item">
+      <div><div class="pi-name">${esc(title)}</div>${subtitle ? `<div class="pi-sub">${esc(subtitle)}</div>` : ""}</div>
+      <div class="pi-inp"><input type="number" min="0" step="500" ${attr}="${esc(id)}" value="${value ? esc(value) : ""}" placeholder="0"><span class="pi-cur">ج</span></div>
+    </div>`;
+  }
+  function renderPricesTab() {
+    const q = normAr($("pr-search").value);
+    const match = (...parts) => !q || parts.some(p => normAr(p).includes(q));
+    const coreKeys = Object.keys(DEFAULT_PANEL_PRICES);
+    const coreRows = coreKeys.filter(k => {
+      const p = panelOf(k);
+      return match(PANEL_AR[k] || "", p ? p.title : k, k);
+    }).map(k => {
+      const p = panelOf(k);
+      return priceRowHtml("data-pp", k, PANEL_AR[k] || (p ? p.title : k), p ? p.title : k, PANEL_PRICES[k] || 0);
+    }).join("");
+
+    const subRows = [];
+    Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => {
+      const p = panelOf(pk);
+      list.forEach(st => {
+        if (!match(st.short, st.label, p ? p.title : pk)) return;
+        subRows.push(priceRowHtml("data-ps", subKey(pk, st.label), st.short, `${p ? p.title : pk} · ${st.label}`, st.price || 0));
+      });
+    });
+
+    const builtinKeySet = new Set(BUILTIN.map(b => b.key));
+    const customPanels = LIBRARY.filter(p => !builtinKeySet.has(p.key));
+    const customRows = customPanels.filter(p => match(p.title, p.key))
+      .map(p => priceRowHtml("data-pc", p.key, p.title, "فحص مخصص", Number(p.price) || 0)).join("");
+
+    const extraBuiltins = BUILTIN.filter(b => !coreKeys.includes(b.key) && !SUBTEST_PRICES[b.key]);
+    const extraRows = extraBuiltins.filter(b => match(b.title, b.key))
+      .map(b => priceRowHtml("data-pp", b.key, b.title, "غير مسعّر في الـ PDF", PANEL_PRICES[b.key] || 0)).join("");
+
+    let html = "";
+    if (coreRows) html += `<h3>الفحوصات الأساسية</h3><div class="price-grid">${coreRows}</div>`;
+    if (subRows.length) html += `<h3>فحوصات الأقسام المشتركة (فرعية)</h3><div class="price-grid">${subRows.join("")}</div>`;
+    if (customRows) html += `<h3>الفحوصات المخصصة</h3><div class="price-grid">${customRows}</div>`;
+    if (extraRows) html += `<details class="grp" style="margin-top:16px;" ${q ? "open" : ""}><summary>بقية فحوصات المكتبة (اختياري)</summary><div class="inner"><div class="price-grid">${extraRows}</div></div></details>`;
+    $("pr-list").innerHTML = html || '<p class="muted">لا توجد فحوصات مطابقة للبحث.</p>';
+  }
+  $("pr-search").addEventListener("input", renderPricesTab);
+
+  $("pr-save").addEventListener("click", () => {
+    const panelsOut = { ...PANEL_PRICES };
+    const subOut = {};
+    Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => list.forEach(st => { subOut[subKey(pk, st.label)] = st.price; }));
+    const changedCustom = [];
+    document.querySelectorAll("#pr-list [data-pp]").forEach(inp => {
+      const k = inp.dataset.pp;
+      const v = Math.max(0, Number(inp.value) || 0);
+      if (inp.value.trim() !== "" || Object.prototype.hasOwnProperty.call(DEFAULT_PANEL_PRICES, k)) {
+        panelsOut[k] = v;
+        PANEL_PRICES[k] = v;
+      } else {
+        delete panelsOut[k];
+        delete PANEL_PRICES[k];
+      }
+    });
+    document.querySelectorAll("#pr-list [data-ps]").forEach(inp => {
+      const sk = inp.dataset.ps;
+      const v = Math.max(0, Number(inp.value) || 0);
+      subOut[sk] = v;
+      Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => {
+        const hit = list.find(i => subKey(pk, i.label) === sk);
+        if (hit) hit.price = v;
+      });
+    });
+    document.querySelectorAll("#pr-list [data-pc]").forEach(inp => {
+      const k = inp.dataset.pc;
+      const v = Math.max(0, Number(inp.value) || 0);
+      const item = LIBRARY.find(x => x.key === k);
+      if (item && Number(item.price || 0) !== v) {
+        item.price = v;
+        changedCustom.push({ key: k, price: v });
+      }
+    });
+    const payload = { panels: panelsOut, subtests: subOut, updatedAt: Date.now() };
+    try { localStorage.setItem(PRICES_LS_KEY, JSON.stringify({ panels: panelsOut, subtests: subOut })); } catch (e) {}
+    commit(setDoc(doc(db, "labcatalog", PRICES_DOC_ID), payload), "تم حفظ الأسعار");
+    changedCustom.forEach(c => updateDoc(doc(db, "labcatalog", c.key), { price: c.price }).catch(() => {}));
+    // Also mirror changes into website `tests` collection when user has permission (best-effort)
+    if (me && (me.role === "owner" || me.permissions?.tests === true)) {
+      Object.entries(siteTestDocs).forEach(([k, docId]) => {
+        const val = k.includes("__") ? subOut[k] : panelsOut[k];
+        if (val > 0) updateDoc(doc(db, "tests", docId), { price: `${Number(val).toLocaleString("en-US")} جنيه` }).catch(() => {});
+      });
+    }
+    if (currentPatient && !$("w-body").hidden) renderTestPicker();
+    flash("pr-msg", true, "تم حفظ الأسعار وتحديث الحساب التلقائي.");
+  });
+
+  $("pr-reset").addEventListener("click", () => {
+    if (!confirm("استعادة جميع الأسعار الافتراضية من قائمة أسعار الـ PDF؟")) return;
+    Object.keys(PANEL_PRICES).forEach(k => delete PANEL_PRICES[k]);
+    Object.assign(PANEL_PRICES, DEFAULT_PANEL_PRICES);
+    Object.entries(DEFAULT_SUBTEST_PRICES).forEach(([pk, list]) => {
+      SUBTEST_PRICES[pk].forEach((st, i) => { st.price = list[i].price; });
+    });
+    renderPricesTab();
+    flash("pr-msg", true, "تمت استعادة القيم الافتراضية. اضغط «حفظ الأسعار» لاعتمادها.");
+  });
+
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
