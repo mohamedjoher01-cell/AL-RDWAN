@@ -1,7 +1,7 @@
 /* Offline shell for the results page.
    Keeps lab.html, the Firebase scripts and the fonts on the device after the first online visit.
    To publish a new version of lab.html, change CACHE_NAME so devices load the new copy. */
-const CACHE_NAME = "radwan-lab-v11";
+const CACHE_NAME = "radwan-lab-v12";
 const SHELL = ["./lab.html"];
 const CACHEABLE_HOSTS = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com"];
 
