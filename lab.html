@@ -260,6 +260,9 @@
   .pill.paid { background:#e7f7ee; color:#1f6f3a; border:1px solid #8fd1ab; }
   .pill.unpaid { background:#fff3e6; color:#b54708; border:1px solid #f79009; }
   .pill.pay-pending { background:#f3f6fb; color:var(--navy); border:1px solid #c5cdd9; }
+  .pill.pill-sm { font-size:11px; padding:2px 7px; font-weight:700; margin-inline-end:4px; line-height:1.4; }
+  .p-pills { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+  .p-pills .pill { margin-inline-end:0; }
   .due-top { text-align:right; direction:rtl; font-family:"Cairo", Tahoma, Arial, sans-serif; font-size:8.5px; font-weight:600; color:#8b95a5; line-height:1.2; margin:0 6px 2px; }
   #pay-modal { position:fixed; inset:0; background:rgba(20,39,70,.55); z-index:1100; display:flex; align-items:center; justify-content:center; padding:16px; }
   #pay-modal .pay-modal-card { width:min(460px, 100%); background:#fff; border-radius:18px; padding:22px; border-top:5px solid var(--gold); box-shadow:0 20px 50px rgba(0,0,0,.35); animation:pop .25s ease; text-align:center; }
@@ -1547,24 +1550,26 @@
       (f === "all" || (f === "done" ? !!p.printedAt : f === "todo" ? !p.printedAt
         : f === "unpaid" ? (p.billing?.status === "unpaid" && Number(p.billing?.total) > 0)
         : f === "paid" ? p.billing?.status === "paid"
-        : f === "wa-yes" ? !!p.whatsappAt : f === "wa-no" ? !!p.printedAt && !p.whatsappAt : true)));
+        : f === "wa-yes" ? !!p.whatsappAt : f === "wa-no" ? !p.whatsappAt : true)));
     if (!list.length) { $("p-list").innerHTML = '<p class="muted">لا يوجد مرضى مطابقون.</p>'; return; }
     $("p-list").innerHTML = list.map(p => `
       <div class="row ${p.printedAt ? "is-done" : "is-todo"}">
         <div>
-          ${p.printedAt
-            ? `<span class="pill done">✔ تم الطباعة</span><span class="muted">آخر طباعة: ${esc(new Date(p.printedAt).toLocaleDateString("ar-SD"))}</span>`
-            : `<span class="pill todo">● لم تُطبع بعد</span>`}
-          ${p.billing && Number(p.billing.total) > 0
-            ? (p.billing.status === "paid"
-              ? `<span class="pill paid">✔ مدفوع · ${esc(fmtMoney(p.billing.total))}</span>`
-              : p.billing.status === "unpaid"
-                ? `<span class="pill unpaid">⚠ لم يدفع · ${esc(fmtMoney(p.billing.total))}</span>`
-                : `<span class="pill pay-pending">💰 بانتظار الدفع · ${esc(fmtMoney(p.billing.total))}</span>`)
-            : ""}
-          ${p.printedAt ? (p.whatsappAt
-            ? `<span class="pill wa-sent">✔ أُرسلت عبر واتساب</span><span class="muted">${esc(new Date(p.whatsappAt).toLocaleDateString("ar-SD"))}</span>`
-            : `<span class="pill wa-todo">✖ لم ترسل عبر واتساب</span>`) : ""}
+          <div class="p-pills">
+            ${p.printedAt
+              ? `<span class="pill done">✔ تم الطباعة</span><span class="muted">آخر طباعة: ${esc(new Date(p.printedAt).toLocaleDateString("ar-SD"))}</span>`
+              : `<span class="pill todo">● لم تُطبع بعد</span>`}
+            ${p.whatsappAt
+              ? `<span class="pill wa-sent">✔ أُرسلت عبر واتساب</span><span class="muted">${esc(new Date(p.whatsappAt).toLocaleDateString("ar-SD"))}</span>`
+              : `<span class="pill wa-todo">✖ لم ترسل عبر واتساب</span>`}
+            ${p.billing && Number(p.billing.total) > 0
+              ? (p.billing.status === "paid"
+                ? `<span class="pill paid pill-sm">✔ مدفوع · ${esc(Number(p.billing.total).toLocaleString("en-US"))} ج</span>`
+                : p.billing.status === "unpaid"
+                  ? `<span class="pill unpaid pill-sm">⚠ لم يدفع · ${esc(Number(p.billing.total).toLocaleString("en-US"))} ج</span>`
+                  : `<span class="pill pay-pending pill-sm">بانتظار الدفع · ${esc(Number(p.billing.total).toLocaleString("en-US"))} ج</span>`)
+              : ""}
+          </div>
           <div style="margin-top:6px;"><b>${tx(p.name)}</b> <span class="muted">· ID: ${esc(p.id)} · ${esc(fmtDate(p.date))}</span></div>
         </div>
         <div>
