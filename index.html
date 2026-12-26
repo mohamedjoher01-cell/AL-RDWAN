@@ -628,6 +628,10 @@
     #admin-nav .admin-nav-title { display:none; }
     #admin-nav button { flex:0 0 auto; }
   }
+  .pw-row { position:relative; margin-bottom:9px; }
+  .pw-row input { margin-bottom:0; padding-inline-end:76px; }
+  .pw-toggle { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); background:#eef2f7; color:#1F3864; border:0; border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .link-btn { display:block; background:none; border:0; color:#1F3864; text-decoration:underline; cursor:pointer; font:inherit; margin:10px auto 0; padding:6px 0; }
 </style>
   <link rel="canonical" href="https://mohamedjoher01-cell.github.io/AL-RDWAN/">
 </head>
@@ -982,8 +986,9 @@
     <h2>تسجيل دخول المشرف</h2>
     <form id="login-form" style="margin-top:14px;">
       <input type="email" id="a-email" placeholder="البريد الإلكتروني" required>
-      <input type="password" id="a-pass" placeholder="كلمة المرور" required>
+      <div class="pw-row"><input type="password" id="a-pass" placeholder="كلمة المرور" required><button class="pw-toggle" type="button" data-pw="a-pass">إظهار</button></div>
       <button class="btn btn-navy" type="submit">دخول</button>
+      <button class="link-btn" type="button" data-forgot="a-email">نسيت كلمة المرور؟</button>
     </form>
     <div id="login-msg" class="msg"></div>
   </div>
@@ -2025,7 +2030,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -2470,6 +2475,33 @@
     }
   }
   $("bk-run").addEventListener("click", exportBackup);
+
+
+  /* Show or hide the password while typing */
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-pw]");
+    if (!b) return;
+    const input = document.getElementById(b.dataset.pw);
+    const showIt = input.type === "password";
+    input.type = showIt ? "text" : "password";
+    b.textContent = showIt ? "إخفاء" : "إظهار";
+  });
+  /* Password recovery: a reset link is sent to the e-mail the administrator registered */
+  document.querySelectorAll("[data-forgot]").forEach(btn => btn.addEventListener("click", async () => {
+    const email = document.getElementById(btn.dataset.forgot).value.trim();
+    const msg = $("login-msg");
+    if (!email) { msg.className = "msg bad"; msg.textContent = "اكتب بريدك الإلكتروني أولاً، ثم اضغط نسيت كلمة المرور."; return; }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      msg.className = "msg ok";
+      msg.textContent = "أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك. افتحه واتبع الخطوات، وتحقق من مجلد الرسائل غير المرغوب فيها.";
+    } catch (err) {
+      msg.className = "msg bad";
+      msg.textContent = err.code === "auth/invalid-email" ? "صيغة البريد غير صحيحة."
+        : err.code === "auth/too-many-requests" ? "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة."
+        : "تعذّر إرسال الرابط. تأكد من الاتصال بالإنترنت.";
+    }
+  }));
 
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
