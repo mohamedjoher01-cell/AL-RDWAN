@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تعديل أسعار الفحوصات | معمل الرضوان</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#1F3864; --navy-d:#142746; --navy-l:#2e5aa0; --gold:#C9A227; --gold-l:#f3d77a; --ink:#1d2433; --muted:#5b6474; }
+  [hidden] { display:none !important; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Cairo", Tahoma, Arial, sans-serif; color:var(--ink); min-height:100vh;
+    background: radial-gradient(900px 500px at 8% -8%, #d9e4f5 0%, transparent 60%), radial-gradient(800px 480px at 100% 0%, #f6ebc7 0%, transparent 55%), #eef2f8; }
+  header.top { color:#fff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+    background: linear-gradient(120deg, var(--navy-d), var(--navy), var(--navy-l)); box-shadow:0 6px 24px rgba(20,39,70,.35); position:sticky; top:0; z-index:100; }
+  header.top .brand { font-weight:800; font-size:17px; }
+  header.top a { color:var(--gold-l); text-decoration:none; font-weight:700; }
+  header.top button { background:linear-gradient(135deg,var(--gold),var(--gold-l)); color:var(--navy-d); border:0; padding:8px 14px; border-radius:9px; font:inherit; font-weight:800; cursor:pointer; }
+  main { max-width:1100px; margin:22px auto; padding:0 16px 40px; }
+  .card { background:rgba(255,255,255,.97); border-radius:18px; padding:20px; box-shadow:0 12px 34px rgba(20,39,70,.10); margin-bottom:18px; border:1px solid rgba(255,255,255,.7); }
+  .narrow { max-width:440px; margin:60px auto; }
+  h2 { color:var(--navy); margin:0 0 8px; font-size:22px; font-weight:800; }
+  h3 { color:var(--navy); margin:18px 0 8px; font-size:16px; font-weight:800; }
+  .muted { color:var(--muted); font-size:14px; }
+  input { width:100%; padding:10px 12px; border:1px solid #aab3c2; border-radius:10px; font:inherit; margin-bottom:9px; background:#fff; color:var(--ink); }
+  input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,162,39,.18); }
+  .btn { background:linear-gradient(135deg,var(--navy),var(--navy-l)); color:#fff; border:0; padding:10px 18px; border-radius:11px; font:inherit; font-weight:800; cursor:pointer; transition:transform .15s ease, box-shadow .2s ease; }
+  .btn:hover { transform:translateY(-1px); box-shadow:0 8px 18px rgba(20,39,70,.22); }
+  .btn.gold { background:linear-gradient(135deg,var(--gold),var(--gold-l)); color:var(--navy-d); }
+  .btn.light { background:#fff; color:var(--navy); border:1px solid #aab3c2; }
+  .btn.small { padding:6px 12px; font-size:13.5px; }
+  .msg { font-weight:700; min-height:22px; margin:6px 0 0; }
+  .ok { color:#1f6f3a; } .bad { color:#b3261e; }
+  .price-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin:12px 0; }
+  .price-toolbar input { max-width:340px; margin:0; }
+  .price-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px; margin-top:8px; }
+  .price-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #dde3ee; border-radius:12px; background:#fff; }
+  .price-item:hover { border-color:var(--gold); }
+  .price-item .pi-name { font-weight:700; color:var(--navy); font-size:14px; line-height:1.35; }
+  .price-item .pi-sub { font-size:12px; color:var(--muted); font-weight:600; }
+  .price-item .pi-inp { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+  .price-item input { width:112px; margin:0; padding:7px 9px; direction:ltr; text-align:left; font-weight:700; }
+  .price-item .pi-cur { font-size:12px; color:var(--muted); font-weight:700; }
+  .price-bar-sticky { position:sticky; bottom:12px; z-index:20; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:10px 14px; margin-top:16px; border-radius:14px; background:rgba(255,255,255,.97); border:1.5px solid var(--gold); box-shadow:0 10px 26px rgba(20,39,70,.16); }
+  details.grp { border:1px solid #dde3ee; border-radius:12px; margin:14px 0 0; background:#fff; overflow:hidden; }
+  details.grp > summary { cursor:pointer; padding:10px 14px; font-weight:800; color:var(--navy); background:linear-gradient(90deg,#f3f6fb,#fff); list-style:none; }
+  details.grp > summary::-webkit-details-marker { display:none; }
+  details.grp .inner { padding:8px 12px 12px; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,160%); background:var(--navy-d); color:#fff; padding:12px 18px; border-radius:14px; font-weight:800; z-index:1000; box-shadow:0 14px 34px rgba(0,0,0,.35); transition:transform .35s ease; max-width:92%; text-align:center; }
+  .toast.show { transform:translate(-50%,0); }
+  .toast.ok { background:linear-gradient(120deg,#1f6f3a,#2ea043); }
+  .toast.bad { background:linear-gradient(120deg,#8b1d17,#d9534f); }
+  @media (max-width:640px) { .price-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">معمل الرضوان · تعديل أسعار الفحوصات</div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <a href="lab.html">← صفحة النتائج والطباعة</a>
+    <a href="admin.html">لوحة الإدارة</a>
+    <button id="logout" type="button" hidden>تسجيل الخروج</button>
+  </div>
+</header>
+
+<main>
+  <section id="login" class="card narrow">
+    <h2>تسجيل الدخول</h2>
+    <p class="muted" style="margin-top:0;">سجّل الدخول بحساب يملك صلاحية النتائج أو حساب المالك لتعديل الأسعار.</p>
+    <form id="login-form">
+      <input type="email" id="l-email" placeholder="البريد الإلكتروني" required>
+      <input type="password" id="l-pass" placeholder="كلمة المرور" required>
+      <button class="btn" type="submit" style="width:100%;">دخول</button>
+    </form>
+    <div id="login-msg" class="msg bad"></div>
+  </section>
+
+  <section id="app" class="card" hidden>
+    <h2>أسعار الفحوصات</h2>
+    <div class="muted">عدّل أسعار الفحوصات بالجنيه السوداني ثم اضغط «حفظ الأسعار». تُحفظ في <code>labcatalog/radwan_prices</code> وتُحدَّث تلقائياً في صفحة النتائج والطباعة (<code>lab.html</code>) وعلى جميع الأجهزة.</div>
+
+    <div class="price-toolbar">
+      <input id="pr-search" placeholder="بحث باسم الفحص...">
+      <button id="pr-reset" class="btn light small" type="button">استعادة أسعار الـ PDF الافتراضية</button>
+    </div>
+
+    <div id="pr-list"></div>
+
+    <div class="price-bar-sticky">
+      <div id="pr-msg" class="msg" style="margin:0;"></div>
+      <button id="pr-save" class="btn gold" type="button">حفظ الأسعار</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import {
+    PRICES_DOC_ID, PRICES_LS_KEY, PANEL_AR, PANEL_TITLES,
+    DEFAULT_PANEL_PRICES, DEFAULT_SUBTEST_PRICES,
+    PANEL_PRICES, SUBTEST_PRICES,
+    subKey, resetToDefaultPrices, loadSavedPrices, syncPricesFromSite
+  } from "./prices.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
+    authDomain: "al--rdwan.firebaseapp.com",
+    projectId: "al--rdwan",
+    storageBucket: "al--rdwan.firebasestorage.app",
+    messagingSenderId: "152967336180",
+    appId: "1:152967336180:web:6e3a4834a584700ddb0ea1"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const normAr = s => String(s ?? "").toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+  const flash = (id, ok, text) => { const el = $(id); el.className = "msg " + (ok ? "ok" : "bad"); el.textContent = text; };
+  function toast(text, kind = "ok") {
+    const el = $("toast");
+    el.textContent = text;
+    el.className = "toast show " + kind;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 4500);
+  }
+  function explainError(e) {
+    const code = e?.code || "";
+    if (code === "permission-denied") return "ليس لديك صلاحية الحفظ · permission-denied";
+    if (code === "unavailable") return "الخادم غير متاح حالياً · unavailable";
+    return (e?.message || "تعذّر الحفظ").replace(/^Firebase:\s*/, "") + (code ? " · " + code : "");
+  }
+
+  let me = null;
+  let customPanels = [];
+  let siteTestDocs = {};
+
+  const EXTRA_PANELS = [
+    ["culture_urine", "Urine Culture"], ["culture_stool", "Stool Culture"], ["smear", "Peripheral Blood Film"],
+    ["special", "Special Hematology"], ["liver", "Liver Function"], ["lipid", "Lipid Profile"],
+    ["electro", "Electrolytes"], ["enzymes", "Cardiac & Pancreatic Enzymes"], ["thyroid", "Thyroid Profile"],
+    ["iron", "Iron Studies"], ["vitamins", "Vitamins"], ["widal", "Widal Test"],
+    ["coag", "Coagulation"], ["tumor", "Tumor Markers"], ["cardiac", "Cardiac Markers"]
+  ];
+
+  function rowHtml(attr, id, title, subtitle, value) {
+    return `<div class="price-item">
+      <div><div class="pi-name">${esc(title)}</div>${subtitle ? `<div class="pi-sub">${esc(subtitle)}</div>` : ""}</div>
+      <div class="pi-inp"><input type="number" min="0" step="500" ${attr}="${esc(id)}" value="${value ? esc(value) : ""}" placeholder="0"><span class="pi-cur">ج</span></div>
+    </div>`;
+  }
+
+  function render() {
+    const q = normAr($("pr-search").value);
+    const match = (...parts) => !q || parts.some(p => normAr(p).includes(q));
+
+    const coreRows = Object.keys(DEFAULT_PANEL_PRICES)
+      .filter(k => match(PANEL_AR[k] || "", PANEL_TITLES[k] || "", k))
+      .map(k => rowHtml("data-pp", k, PANEL_AR[k] || k, PANEL_TITLES[k] || k, PANEL_PRICES[k] || 0))
+      .join("");
+
+    const subRows = [];
+    Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => {
+      list.forEach(st => {
+        if (!match(st.short, st.label, PANEL_TITLES[pk] || pk)) return;
+        subRows.push(rowHtml("data-ps", subKey(pk, st.label), st.short, `${PANEL_TITLES[pk] || pk} · ${st.label}`, st.price || 0));
+      });
+    });
+
+    const customRows = customPanels
+      .filter(p => match(p.title, p.key))
+      .map(p => rowHtml("data-pc", p.key, p.title, "فحص مخصص", Number(p.price) || 0))
+      .join("");
+
+    const extraRows = EXTRA_PANELS
+      .filter(([k, title]) => match(title, k))
+      .map(([k, title]) => rowHtml("data-pp", k, title, "غير مسعّر في الـ PDF", PANEL_PRICES[k] || 0))
+      .join("");
+
+    let html = "";
+    if (coreRows) html += `<h3>الفحوصات الأساسية</h3><div class="price-grid">${coreRows}</div>`;
+    if (subRows.length) html += `<h3>فحوصات الأقسام المشتركة (فرعية)</h3><div class="price-grid">${subRows.join("")}</div>`;
+    if (customRows) html += `<h3>الفحوصات المخصصة</h3><div class="price-grid">${customRows}</div>`;
+    if (extraRows) html += `<details class="grp" ${q ? "open" : ""}><summary>بقية فحوصات المكتبة (اختياري)</summary><div class="inner"><div class="price-grid">${extraRows}</div></div></details>`;
+    $("pr-list").innerHTML = html || '<p class="muted">لا توجد فحوصات مطابقة للبحث.</p>';
+  }
+
+  async function loadAll() {
+    customPanels = [];
+    try {
+      const snap = await getDocs(collection(db, "labcatalog"));
+      customPanels = snap.docs.filter(d => d.id !== PRICES_DOC_ID).map(d => ({
+        key: d.id, title: d.data().title || d.id, price: Number(d.data().price) || 0
+      }));
+    } catch (e) {}
+    siteTestDocs = await syncPricesFromSite(db, { collection, getDocs }, normAr);
+    await loadSavedPrices(db, { doc, getDoc });
+    render();
+  }
+
+  $("login-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("login-msg").textContent = "";
+    try { await signInWithEmailAndPassword(auth, $("l-email").value.trim(), $("l-pass").value); }
+    catch (err) { $("login-msg").textContent = "البريد أو كلمة المرور غير صحيحة."; }
+  });
+  $("logout").addEventListener("click", () => signOut(auth));
+
+  onAuthStateChanged(auth, async user => {
+    if (!user) { me = null; $("login").hidden = false; $("app").hidden = true; $("logout").hidden = true; return; }
+    let data = null;
+    try {
+      const snap = await getDoc(doc(db, "Admin", user.uid));
+      if (snap.exists()) data = snap.data();
+    } catch (e) {}
+    if (!data || !(data.role === "owner" || data.permissions?.results === true)) {
+      $("login-msg").textContent = "هذا الحساب ليس لديه صلاحية تعديل الأسعار.";
+      await signOut(auth);
+      return;
+    }
+    me = data;
+    $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+    await loadAll();
+  });
+
+  $("pr-search").addEventListener("input", render);
+
+  $("pr-save").addEventListener("click", async () => {
+    const panelsOut = { ...PANEL_PRICES };
+    const subOut = {};
+    Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => list.forEach(st => { subOut[subKey(pk, st.label)] = st.price; }));
+    const changedCustom = [];
+
+    document.querySelectorAll("#pr-list [data-pp]").forEach(inp => {
+      const k = inp.dataset.pp;
+      const v = Math.max(0, Number(inp.value) || 0);
+      if (inp.value.trim() !== "" || Object.prototype.hasOwnProperty.call(DEFAULT_PANEL_PRICES, k)) {
+        panelsOut[k] = v; PANEL_PRICES[k] = v;
+      } else {
+        delete panelsOut[k]; delete PANEL_PRICES[k];
+      }
+    });
+    document.querySelectorAll("#pr-list [data-ps]").forEach(inp => {
+      const sk = inp.dataset.ps;
+      const v = Math.max(0, Number(inp.value) || 0);
+      subOut[sk] = v;
+      Object.entries(SUBTEST_PRICES).forEach(([pk, list]) => {
+        const hit = list.find(i => subKey(pk, i.label) === sk);
+        if (hit) hit.price = v;
+      });
+    });
+    document.querySelectorAll("#pr-list [data-pc]").forEach(inp => {
+      const k = inp.dataset.pc;
+      const v = Math.max(0, Number(inp.value) || 0);
+      const item = customPanels.find(x => x.key === k);
+      if (item && Number(item.price || 0) !== v) {
+        item.price = v;
+        changedCustom.push({ key: k, price: v });
+      }
+    });
+
+    const payload = { title: "Lab Prices Config", cat: "other", rows: [], panels: panelsOut, subtests: subOut, updatedAt: Date.now() };
+    try { localStorage.setItem(PRICES_LS_KEY, JSON.stringify({ panels: panelsOut, subtests: subOut })); } catch (e) {}
+
+    try {
+      await setDoc(doc(db, "labcatalog", PRICES_DOC_ID), payload);
+      for (const c of changedCustom) {
+        updateDoc(doc(db, "labcatalog", c.key), { price: c.price }).catch(() => {});
+      }
+      if (me && (me.role === "owner" || me.permissions?.tests === true)) {
+        Object.entries(siteTestDocs).forEach(([k, docId]) => {
+          const val = k.includes("__") ? subOut[k] : panelsOut[k];
+          if (val > 0) updateDoc(doc(db, "tests", docId), { price: `${Number(val).toLocaleString("en-US")} جنيه` }).catch(() => {});
+        });
+      }
+      flash("pr-msg", true, "تم حفظ الأسعار ومزامنتها بنجاح.");
+      toast("تم حفظ الأسعار ومزامنتها", "ok");
+    } catch (e) {
+      const msg = "فشلت المزامنة: " + explainError(e);
+      flash("pr-msg", false, msg);
+      toast(msg, "bad");
+    }
+  });
+
+  $("pr-reset").addEventListener("click", () => {
+    if (!confirm("استعادة جميع الأسعار الافتراضية من قائمة أسعار الـ PDF؟")) return;
+    resetToDefaultPrices();
+    render();
+    flash("pr-msg", true, "تمت استعادة القيم الافتراضية. اضغط «حفظ الأسعار» لاعتمادها.");
+  });
+</script>
+</body>
+</html>
