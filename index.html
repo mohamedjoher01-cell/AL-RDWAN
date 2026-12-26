@@ -999,6 +999,7 @@
       <button type="button" data-nav="reviews" data-icon="⭐">التقييمات والتعليقات</button>
       <button type="button" data-nav="messages" data-icon="✉️">الرسائل والطلبات</button>
       <button type="button" data-nav="admins" data-icon="👥">المشرفون</button>
+      <button type="button" data-nav="backup" data-icon="💾">النسخة الاحتياطية</button>
       <button type="button" data-nav="pharmacy" data-icon="💊">أسعار الصيدلية ↗</button>
       <button type="button" data-nav="results" data-icon="🧾">صفحة النتائج والطباعة ↗</button>
       <button type="button" id="enable-alerts" data-icon="🔔">تفعيل تنبيهات المتصفح</button>
@@ -1124,6 +1125,13 @@
         </select>
       </div>
       <div id="admin-messages"></div>
+    </div>
+    <div class="card sec-backup" style="margin-bottom:24px;" hidden>
+      <h3>النسخة الاحتياطية</h3>
+      <p class="muted" style="margin-top:8px;">تحفظ كل بيانات الموقع في ملف واحد: المرضى والنتائج والأرشيف والأسعار والفحوص والمقالات والرسائل. احتفظ بالملف في مكان آمن، لأنه يحتوي بيانات المرضى.</p>
+      <p id="bk-last" style="margin:10px 0;font-weight:700;">—</p>
+      <button id="bk-run" class="btn gold" type="button">تصدير نسخة احتياطية الآن</button>
+      <div id="bk-msg" class="msg"></div>
     </div>
     <div class="card sec-pharmacy" style="margin-bottom:24px;">
       <h3>أسعار الصيدلية</h3>
@@ -2409,6 +2417,60 @@
     }
   }
 
+  /* ================= Backup (owner only) ================= */
+  const BACKUP_COLLECTIONS = ["patients", "prints", "labcatalog", "counters", "pharmacy_companies", "tests", "offers", "faqs", "articles", "reviews", "messages", "settings"];
+  function showBackupStatus() {
+    const last = Number(localStorage.getItem("backup_last") || 0);
+    const el = $("bk-last");
+    if (!last) {
+      el.textContent = "لم تُؤخذ نسخة احتياطية بعد.";
+      el.style.color = "#b42318";
+      return;
+    }
+    const days = Math.floor((Date.now() - last) / 86400000);
+    el.textContent = `آخر نسخة: ${new Date(last).toLocaleString("ar-SD")} (منذ ${days} يوم)`;
+    el.style.color = days > 7 ? "#b42318" : "#067647";
+  }
+  async function exportBackup() {
+    const btn = $("bk-run");
+    btn.disabled = true;
+    $("bk-msg").className = "msg";
+    $("bk-msg").textContent = "جارٍ تجهيز النسخة…";
+    const data = {}, counts = {};
+    try {
+      for (const name of BACKUP_COLLECTIONS) {
+        try {
+          const snap = await getDocs(collection(db, name));
+          data[name] = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+          counts[name] = snap.size;
+        } catch (e) {
+          data[name] = [];
+          counts[name] = "خطأ: " + (e.code || "unknown");
+        }
+      }
+      const payload = { app: "radwan-lab", version: 1, exportedAt: new Date().toISOString(), counts, data };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `radwan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      localStorage.setItem("backup_last", String(Date.now()));
+      showBackupStatus();
+      $("bk-msg").className = "msg ok";
+      $("bk-msg").textContent = "تم تصدير النسخة. " + Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join(" · ");
+    } catch (e) {
+      $("bk-msg").className = "msg bad";
+      $("bk-msg").textContent = "تعذّر التصدير: " + (e.code || e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $("bk-run").addEventListener("click", exportBackup);
+
   /* ================= Login ================= */
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -2450,6 +2512,8 @@
     document.querySelectorAll(".sec-messages").forEach(el => el.hidden = !can("messages"));
     document.querySelectorAll(".sec-admins").forEach(el => el.hidden = me.role !== "owner");
     document.querySelectorAll(".sec-pharmacy").forEach(el => el.hidden = !can("pharmacy"));
+    document.querySelectorAll(".sec-backup").forEach(el => el.hidden = me.role !== "owner");
+    if (me.role === "owner") showBackupStatus();
     if (can("pharmacy")) loadPharmacyStats();
     document.querySelectorAll("#admin-nav [data-nav]").forEach(b => {
       const key = b.dataset.nav;
