@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>التحقق من شهادة الخبرة | مركز الرضوان الطبي</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  [hidden] { display:none !important; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Cairo", Tahoma, Arial, sans-serif; color:#1d2433; min-height:100vh;
+    background: radial-gradient(900px 500px at 10% -10%, #d9e4f5 0%, transparent 60%), #eef2f8; }
+  header { background:linear-gradient(120deg,#142746,#1F3864,#2e5aa0); color:#fff; padding:18px 16px; text-align:center; }
+  header img { width:64px; height:64px; border-radius:50%; background:#fff; padding:3px; }
+  header h1 { margin:8px 0 0; font-size:20px; }
+  main { max-width:560px; margin:22px auto; padding:0 14px; }
+  .card { background:#fff; border-radius:18px; padding:20px; box-shadow:0 12px 34px rgba(20,39,70,.12); }
+  label { display:block; font-weight:800; color:#1F3864; margin-bottom:6px; }
+  input { width:100%; padding:13px 14px; border:1px solid #aab3c2; border-radius:12px; font:inherit; font-size:17px; direction:ltr; text-align:left; text-transform:uppercase; }
+  input:focus { outline:none; border-color:#C9A227; box-shadow:0 0 0 4px rgba(201,162,39,.18); }
+  button { width:100%; margin-top:12px; background:linear-gradient(135deg,#1F3864,#2e5aa0); color:#fff; border:0; padding:13px; border-radius:12px; font:inherit; font-size:17px; font-weight:800; cursor:pointer; }
+  .hint { color:#5b6474; font-size:14px; margin-top:10px; line-height:1.6; }
+  .result { margin-top:18px; border-radius:16px; padding:18px; }
+  .result h2 { margin:0 0 10px; font-size:19px; }
+  .ok { background:#ecfdf3; border:1px solid #12b76a; color:#067647; }
+  .bad { background:#fef3f2; border:1px solid #f04438; color:#b42318; }
+  .warn { background:#fffaeb; border:1px solid #f79009; color:#b54708; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; margin:0; color:#1d2433; }
+  dt { font-weight:800; }
+  dd { margin:0; direction:ltr; text-align:start; }
+  footer { text-align:center; color:#5b6474; font-size:13px; margin:22px 0; line-height:1.7; }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>التحقق من شهادة الخبرة</h1>
+  <div style="font-size:14px;opacity:.9;">مركز الرضوان الطبي · AL-RADWAN MEDICAL CENTER</div>
+</header>
+<main>
+  <section class="card">
+    <form id="vf">
+      <label for="no">رقم الشهادة</label>
+      <input id="no" placeholder="RMC-EXP-2026-0001" autocomplete="off" required>
+      <button type="submit">تحقق</button>
+    </form>
+    <p class="hint">اكتب رقم الشهادة كما هو مطبوع فيها، أو امسح رمز QR الموجود أسفلها.</p>
+  </section>
+  <div id="out"></div>
+</main>
+<footer>
+  للاستفسار: mohamedjoher01@gmail.com | drasmaabasheer253@gmail.com
+</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyAVdMMnbuIy6vD-_NzGu7T40HekZjAipFI",
+  authDomain: "al--rdwan.firebaseapp.com",
+  projectId: "al--rdwan",
+  storageBucket: "al--rdwan.firebasestorage.app",
+  messagingSenderId: "152967336180",
+  appId: "1:152967336180:web:6e3a4834a584700ddb0ea1"
+});
+const db = getFirestore(app);
+const out = document.getElementById("out");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = iso => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d} / ${m} / ${y}` : ""; };
+const pattern = /^RMC-EXP-\d{4}-\d{4}$/;
+
+async function check(raw) {
+  const no = String(raw || "").trim().toUpperCase();
+  if (!pattern.test(no)) {
+    out.innerHTML = `<div class="result warn"><h2>صيغة الرقم غير صحيحة</h2><div>الرقم يكون بهذه الصيغة: RMC-EXP-2026-0001</div></div>`;
+    return;
+  }
+  out.innerHTML = `<p class="hint" style="text-align:center;">جارٍ التحقق…</p>`;
+  try {
+    const snap = await getDoc(doc(db, "certificates", no));
+    if (!snap.exists()) {
+      out.innerHTML = `<div class="result bad"><h2>لا توجد شهادة بهذا الرقم</h2>
+        <div>تأكد من الرقم كما هو مطبوع في الشهادة. إن استمر الإشكال فتواصل مع المركز.</div></div>`;
+      return;
+    }
+    const c = snap.data();
+    if (c.status === "revoked") {
+      out.innerHTML = `<div class="result bad"><h2>هذه الشهادة ملغاة</h2>
+        <div>رقم الشهادة: <b dir="ltr">${esc(c.no || no)}</b><br>لا تُعتمد هذه الشهادة. للاستفسار تواصل مع المركز.</div></div>`;
+      return;
+    }
+    out.innerHTML = `<div class="result ok"><h2>✔ شهادة صحيحة وصادرة من مركز الرضوان الطبي</h2>
+      <dl>
+        <dt>رقم الشهادة</dt><dd>${esc(c.no)}</dd>
+        <dt>الاسم</dt><dd>${esc(c.name)}</dd>
+        <dt>فترة العمل</dt><dd>${esc(fmt(c.from))} إلى ${esc(fmt(c.to))}</dd>
+        <dt>تاريخ الإصدار</dt><dd>${esc(fmt(c.issuedDate))}</dd>
+        <dt>الوظيفة</dt><dd>Medical Laboratory Technician</dd>
+      </dl></div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="result warn"><h2>تعذّر التحقق الآن</h2><div>تأكد من الاتصال بالإنترنت وأعد المحاولة.</div></div>`;
+  }
+}
+
+document.getElementById("vf").addEventListener("submit", e => { e.preventDefault(); check(document.getElementById("no").value); });
+const fromQr = new URLSearchParams(location.search).get("no");
+if (fromQr) { document.getElementById("no").value = fromQr; check(fromQr); }
+</script>
+</body>
+</html>
