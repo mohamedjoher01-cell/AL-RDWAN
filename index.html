@@ -1161,6 +1161,16 @@
       <h3 style="margin-top:18px;">الشهادات الصادرة</h3>
       <input id="cert-search" placeholder="بحث برقم الشهادة أو الاسم" style="max-width:420px;">
       <div id="cert-list" style="margin-top:8px;"></div>
+      <div id="pw-confirm" hidden style="position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#fff;border-radius:16px;padding:20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35);">
+          <h3 id="pw-title" style="margin-top:0;"></h3>
+          <p id="pw-text" class="muted"></p>
+          <div class="pw-row"><input id="pw-input" type="password" placeholder="كلمة سر حسابك" autocomplete="current-password"><button class="pw-toggle" type="button" data-pw="pw-input">إظهار</button></div>
+          <div id="pw-msg" class="msg bad"></div>
+          <button id="pw-ok" class="btn btn-navy" type="button">تأكيد</button>
+          <button id="pw-cancel" class="btn light" type="button">إلغاء</button>
+        </div>
+      </div>
     </div>
     <div class="card sec-backup" style="margin-bottom:24px;" hidden>
       <h3>النسخة الاحتياطية</h3>
@@ -4362,7 +4372,7 @@ var qrcode = function() {
 </script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, where, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -4964,6 +4974,42 @@ var qrcode = function() {
     }
     renderCerts();
   }
+  /* Asks for the password in a box (not a plain prompt) and checks it with Firebase */
+  function askPassword(title, text) {
+    return new Promise(resolve => {
+      $("pw-title").textContent = title;
+      $("pw-text").textContent = text;
+      $("pw-input").value = "";
+      $("pw-msg").textContent = "";
+      $("pw-confirm").hidden = false;
+      setTimeout(() => $("pw-input").focus(), 50);
+      const done = value => {
+        $("pw-confirm").hidden = true;
+        $("pw-ok").onclick = null; $("pw-cancel").onclick = null; $("pw-input").onkeydown = null;
+        resolve(value);
+      };
+      $("pw-ok").onclick = () => {
+        const v = $("pw-input").value;
+        if (!v) { $("pw-msg").textContent = "اكتب كلمة السر أولاً."; return; }
+        done(v);
+      };
+      $("pw-cancel").onclick = () => done(null);
+      $("pw-input").onkeydown = e => { if (e.key === "Enter") $("pw-ok").click(); };
+    });
+  }
+  async function confirmWithPassword(title, text) {
+    const pw = await askPassword(title, text);
+    if (!pw) return false;
+    const user = auth.currentUser;
+    if (!user || !user.email) { alert("انتهت الجلسة، سجّل الدخول من جديد."); return false; }
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, pw));
+      return true;
+    } catch (e) {
+      alert("كلمة السر غير صحيحة. لم تُنفَّذ العملية.");
+      return false;
+    }
+  }
   function renderCerts() {
     const q = ($("cert-search").value || "").trim().toLowerCase();
     const list = certsCache.filter(c => !q || c.no.toLowerCase().includes(q) || (c.name || "").toLowerCase().includes(q));
@@ -4973,20 +5019,29 @@ var qrcode = function() {
           <span class="cert-status ${c.status === "revoked" ? "bad" : "ok"}">${c.status === "revoked" ? "ملغاة" : "صالحة"}</span></div>
         <div>
           <button class="btn light small" data-cpdf="${esc(c.id)}" type="button">عرض وتحميل PDF</button>
-          ${c.status === "revoked" ? "" : `<button class="btn danger small" data-crev="${esc(c.id)}" type="button">إلغاء الشهادة</button>`}
+          ${c.status === "revoked" ? "" : `<button class="btn light small" data-crev="${esc(c.id)}" type="button">إلغاء الشهادة</button>`}
+          <button class="btn danger small" data-cdel="${esc(c.id)}" type="button">حذف الشهادة</button>
         </div></div>`).join("");
     document.querySelectorAll("[data-cpdf]").forEach(b => b.addEventListener("click", () => {
       const c = certsCache.find(x => x.id === b.dataset.cpdf);
       if (c) showCert(c);
     }));
     document.querySelectorAll("[data-crev]").forEach(b => b.addEventListener("click", async () => {
-      if (!confirm("إلغاء هذه الشهادة؟ سيظهر للمتحقق أنها ملغاة.")) return;
+      if (!(await confirmWithPassword("إلغاء الشهادة", "اكتب كلمة سر حسابك لتأكيد إلغاء هذه الشهادة. ستظهر للمتحقق أنها ملغاة."))) return;
       try {
         await updateDoc(doc(db, "certificates", b.dataset.crev), { status: "revoked", revokedAt: Date.now() });
         const c = certsCache.find(x => x.id === b.dataset.crev);
         if (c) c.status = "revoked";
         renderCerts();
       } catch (e) { alert("تعذّر إلغاء الشهادة."); }
+    }));
+    document.querySelectorAll("[data-cdel]").forEach(b => b.addEventListener("click", async () => {
+      if (!(await confirmWithPassword("حذف الشهادة", "اكتب كلمة سر حسابك لتأكيد الحذف النهائي. لا يمكن التراجع، وسيظهر للمتحقق أن الرقم غير موجود."))) return;
+      try {
+        await deleteDoc(doc(db, "certificates", b.dataset.cdel));
+        certsCache = certsCache.filter(x => x.id !== b.dataset.cdel);
+        renderCerts();
+      } catch (e) { alert("تعذّر حذف الشهادة."); }
     }));
   }
   $("cert-search").addEventListener("input", renderCerts);
