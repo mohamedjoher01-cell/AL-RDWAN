@@ -1147,7 +1147,6 @@
         <div class="cert-full"><label class="muted">الاسم الكامل</label><input id="cert-name" placeholder="الاسم كما يكتب في الشهادة"></div>
         <div><label class="muted">الجنس</label><select id="cert-gender"><option value="M">ذكر (Mr.)</option><option value="F">أنثى (Ms.)</option></select></div>
         <div></div>
-        <div><label class="muted">الموقّع</label><select id="cert-signer"><option value="A">Dr. Asma Bashir Ahmed Ismail</option><option value="B">Dr. Mohamed Al-Dhafir Johar</option></select></div>
         <div><label class="muted">بداية فترة العمل</label><input id="cert-from" type="date"></div>
         <div><label class="muted">نهاية فترة العمل</label><input id="cert-to" type="date"></div>
       </div>
@@ -4816,13 +4815,20 @@ var qrcode = function() {
      header, text, signature row (QR and stamp) and footer each have their own place. */
   function certHtml(c) {
     const type = certTypeOf(c);
-    const sg = CERT_SIGNERS[c.signer] || CERT_SIGNERS.A;
     const male = c.gender !== "F";
     const mr = male ? "Mr." : "Ms.", his = male ? "his" : "her", he = male ? "he" : "she";
     const isArName = /[\u0600-\u06FF]/.test(c.name);
     const nameHtml = isArName
       ? `<span style="font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;unicode-bidi:isolate;">${esc(c.name)}</span>`
       : esc(c.name);
+    const sigBlock = (sg, withStamp) => `<div style="width:236px;text-align:center;">
+        <div style="position:relative;height:100px;">
+          ${withStamp ? `<img src="${CERT_STAMP}" alt="" style="position:absolute;left:-4px;top:-16px;width:112px;opacity:.9;transform:rotate(-8deg);">` : ""}
+          <img src="${sg.img}" alt="" style="position:absolute;left:40px;top:-6px;width:180px;">
+        </div>
+        <div style="border-top:1px solid #222;margin-top:4px;padding-top:4px;font-size:13px;font-weight:700;">${esc(sg.name)}</div>
+        <div style="font-size:11px;color:#444;">Authorized Signature</div>
+      </div>`;
     const qr = qrcode(0, "M");
     qr.addData(`${CERT_VERIFY}?no=${c.no}`);
     qr.make();
@@ -4856,13 +4862,9 @@ var qrcode = function() {
           <img src="${qrSrc}" alt="" style="display:block;width:118px;height:118px;margin:0 auto;">
           <div style="font-size:11px;color:#555;margin-top:3px;">Scan to verify</div>
         </div>
-        <div style="width:260px;text-align:center;">
-          <div style="position:relative;height:100px;">
-            <img src="${CERT_STAMP}" alt="" style="position:absolute;left:-6px;top:-14px;width:118px;opacity:.9;transform:rotate(-8deg);">
-            <img src="${sg.img}" alt="" style="position:absolute;left:44px;top:-6px;width:190px;">
-          </div>
-          <div style="border-top:1px solid #222;margin-top:4px;padding-top:4px;font-size:13px;font-weight:700;">${esc(sg.name)}</div>
-          <div style="font-size:11px;color:#444;">Authorized Signature</div>
+        <div style="display:flex;gap:18px;">
+          ${sigBlock(CERT_SIGNERS.A, true)}
+          ${sigBlock(CERT_SIGNERS.B, false)}
         </div>
       </div>
 
@@ -4939,7 +4941,7 @@ var qrcode = function() {
     showMsg("cert-msg", true, "جارٍ إصدار الشهادة وحجز رقمها…");
     try {
       const no = await nextCertNo(code, issuedDate.slice(0, 4));
-      const c = { no, type: code, role: CERT_TYPES[code].role, signer: $("cert-signer").value, name, gender, from, to, issuedDate, issuedAt: Date.now(), issuedBy: auth.currentUser?.email || "", status: "valid" };
+      const c = { no, type: code, role: CERT_TYPES[code].role, name, gender, from, to, issuedDate, issuedAt: Date.now(), issuedBy: auth.currentUser?.email || "", status: "valid" };
       await setDoc(doc(db, "certificates", no), c);
       showMsg("cert-msg", true, `تم إصدار الشهادة برقم ${no}.`);
       await showCert(c);
