@@ -70,12 +70,12 @@ const db = getFirestore(app);
 const out = document.getElementById("out");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = iso => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d} / ${m} / ${y}` : ""; };
-const pattern = /^RMC-EXP-\d{4}-\d{4}$/;
+const pattern = /^RMC-(EXP|PHA|NUR|MD)-\d{4}-\d{4}$/;
 
 async function check(raw) {
   const no = String(raw || "").trim().toUpperCase();
   if (!pattern.test(no)) {
-    out.innerHTML = `<div class="result warn"><h2>صيغة الرقم غير صحيحة</h2><div>الرقم يكون بهذه الصيغة: RMC-EXP-2026-0001</div></div>`;
+    out.innerHTML = `<div class="result warn"><h2>صيغة الرقم غير صحيحة</h2><div>الرقم يكون بهذه الصيغة: RMC-EXP-2026-0001 (أو RMC-PHA / RMC-NUR / RMC-MD)</div></div>`;
     return;
   }
   out.innerHTML = `<p class="hint" style="text-align:center;">جارٍ التحقق…</p>`;
@@ -98,7 +98,7 @@ async function check(raw) {
         <dt>الاسم</dt><dd>${esc(c.name)}</dd>
         <dt>فترة العمل</dt><dd>${esc(fmt(c.from))} إلى ${esc(fmt(c.to))}</dd>
         <dt>تاريخ الإصدار</dt><dd>${esc(fmt(c.issuedDate))}</dd>
-        <dt>الوظيفة</dt><dd>Medical Laboratory Technician</dd>
+        <dt>الوظيفة</dt><dd>${esc(c.role || "Medical Laboratory Technician")}</dd>
       </dl></div>`;
   } catch (e) {
     out.innerHTML = `<div class="result warn"><h2>تعذّر التحقق الآن</h2><div>تأكد من الاتصال بالإنترنت وأعد المحاولة.</div></div>`;
