@@ -1150,6 +1150,8 @@
         <div></div>
         <div><label class="muted">بداية فترة العمل</label><input id="cert-from" type="date"></div>
         <div><label class="muted">نهاية فترة العمل</label><input id="cert-to" type="date"></div>
+        <div><label class="muted">تاريخ الاستخراج</label><select id="cert-date-mode"><option value="auto">تلقائي (تاريخ اليوم)</option><option value="manual">كتابة تاريخ محدد</option></select></div>
+        <div id="cert-date-box" hidden><label class="muted">التاريخ المحدد</label><input id="cert-date" type="date"></div>
       </div>
       <button id="cert-issue" class="btn btn-navy" type="button">إصدار الشهادة</button>
       <div id="cert-msg" class="msg"></div>
@@ -4947,7 +4949,10 @@ var qrcode = function() {
     const from = $("cert-from").value, to = $("cert-to").value;
     if (!name || !from || !to) { showMsg("cert-msg", false, "أكمل الاسم وتاريخ البداية والنهاية."); return; }
     if (from > to) { showMsg("cert-msg", false, "تاريخ البداية يجب أن يكون قبل تاريخ النهاية."); return; }
-    const issuedDate = todayIso();
+    const manual = $("cert-date-mode").value === "manual";
+    const issuedDate = manual ? $("cert-date").value : todayIso();
+    if (manual && !issuedDate) { showMsg("cert-msg", false, "اختر تاريخ الاستخراج."); return; }
+    if (issuedDate > todayIso()) { showMsg("cert-msg", false, "لا يمكن إصدار شهادة بتاريخ في المستقبل."); return; }
     $("cert-issue").disabled = true;
     showMsg("cert-msg", true, "جارٍ إصدار الشهادة وحجز رقمها…");
     try {
@@ -5046,6 +5051,7 @@ var qrcode = function() {
     }));
   }
   $("cert-search").addEventListener("input", renderCerts);
+  $("cert-date-mode").addEventListener("change", () => { $("cert-date-box").hidden = $("cert-date-mode").value !== "manual"; });
 
   /* ================= Backup (owner only) ================= */
   const BACKUP_COLLECTIONS = ["patients", "prints", "labcatalog", "counters", "pharmacy_companies", "tests", "offers", "faqs", "articles", "reviews", "messages", "settings"];
