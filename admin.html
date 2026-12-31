@@ -4952,7 +4952,6 @@ var qrcode = function() {
     const manual = $("cert-date-mode").value === "manual";
     const issuedDate = manual ? $("cert-date").value : todayIso();
     if (manual && !issuedDate) { showMsg("cert-msg", false, "اختر تاريخ الاستخراج."); return; }
-    if (issuedDate > todayIso()) { showMsg("cert-msg", false, "لا يمكن إصدار شهادة بتاريخ في المستقبل."); return; }
     $("cert-issue").disabled = true;
     showMsg("cert-msg", true, "جارٍ إصدار الشهادة وحجز رقمها…");
     try {
